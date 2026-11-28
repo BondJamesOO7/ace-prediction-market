@@ -5,9 +5,6 @@ import { ARC_CHAIN, ARC_CHAIN_ID, parseTxError } from '@/lib/market'
 
 type WriteArgs = Parameters<ReturnType<typeof useWriteContract>['writeContractAsync']>[0]
 
-// Base Builder Code (ERC-8021) for bc_o4z9nuor
-const BASE_BUILDER_DATA_SUFFIX = '0x62635f6f347a396e756f720b0080218021802180218021802180218021' as const
-
 /**
  * One contract write with real wallet + receipt states.
  * Switches the wallet to the active Base network first when it is on another chain.
@@ -56,7 +53,6 @@ export function useTx(onConfirmed?: () => void) {
       await writeContractAsync({
         ...args,
         chainId: ARC_CHAIN_ID,
-        dataSuffix: BASE_BUILDER_DATA_SUFFIX,
       } as WriteArgs)
     } catch (error) {
       console.error('[useTx] send failed:', error)
