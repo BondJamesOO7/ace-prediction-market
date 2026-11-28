@@ -20,9 +20,9 @@ export const config = createConfig({
   },
   transports: {
     [baseSepolia.id]: fallback([
-      http('https://publicnode.com', { batch: false, timeout: 8000 }),
-      http('https://drpc.org', { batch: false, timeout: 8000 }),
-      http('https://base.org', { batch: false, timeout: 8000 }),
+      http('https://publicnode.com', { timeout: 8000 }),
+      http('https://drpc.org', { timeout: 8000 }),
+      http('https://base.org', { timeout: 8000 }),
     ]),
     [base.id]: fallback([
       http('https://base.org', { batch: false, timeout: 8000 }),
