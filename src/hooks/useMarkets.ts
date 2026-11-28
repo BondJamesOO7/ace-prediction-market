@@ -35,7 +35,7 @@ export function useMarkets() {
 
   const total = Number(count.data ?? 0n)
   const ids = useMemo(
-    () => Array.from({ length: Math.min(total, MAX_MARKETS) }, (_, i) => total - 1 - i),
+    () => Array.from({ length: Math.min(total, MAX_MARKETS) }, (_, i) => total - i),
     [total],
   )
   const stride = address ? 4 : 2
