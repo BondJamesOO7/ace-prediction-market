@@ -1,15 +1,15 @@
-import { erc20Abi, type Address } from 'viem'
+import { erc20Abi, getAddress, type Address } from 'viem'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { marketAbi } from './marketAbi'
 
 const DEPLOYMENTS = {
   84532: {
-    market: '0xdc54B1845ed9C02396dCDF0615ec7da6f7Bcc215' as Address,
-    usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e' as Address,
+    market: getAddress('0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215'),
+    usdc: getAddress('0x036cbd53842c5426634e7929541ec2318f3dcf7e'),
   },
   8453: {
-    market: '0x3009f6e4dB56BbF0BD7e86CbAfAa81505E96182D' as Address,
-    usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address,
+    market: getAddress('0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'),
+    usdc: getAddress('0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'),
   },
 } as const
 
@@ -21,11 +21,10 @@ export const ARC_CHAIN = requireChain(ARC_CHAIN_ID)
 export const USDC_ADDRESS = (getUsdc(ARC_CHAIN_ID)?.address ?? DEPLOYMENTS[ARC_CHAIN_ID].usdc) as Address
 
 const envAddress = import.meta.env.VITE_MARKET_ADDRESS as string | undefined
-export const MARKET_ADDRESS = (
+export const MARKET_ADDRESS: Address =
   envAddress && /^0x[0-9a-fA-F]{40}$/.test(envAddress)
-    ? envAddress
+    ? getAddress(envAddress.toLowerCase())
     : DEPLOYMENTS[ARC_CHAIN_ID].market
-) as Address
 
 export const market = { abi: marketAbi, chainId: ARC_CHAIN_ID } as const
 export const usdcContract = { address: USDC_ADDRESS, abi: erc20Abi, chainId: ARC_CHAIN_ID } as const
