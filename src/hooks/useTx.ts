@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
-import { ARC_CHAIN_ID, parseTxError } from '@/lib/market'
+import { ARC_CHAIN, ARC_CHAIN_ID, parseTxError } from '@/lib/market'
 
 type WriteArgs = Parameters<ReturnType<typeof useWriteContract>['writeContractAsync']>[0]
 
@@ -10,7 +10,7 @@ const BASE_BUILDER_DATA_SUFFIX = '0x62635f6f347a396e756f720b00802180218021802180
 
 /**
  * One contract write with real wallet + receipt states.
- * Switches the wallet to Base Mainnet first when it is on another chain.
+ * Switches the wallet to the active Base network first when it is on another chain.
  */
 export function useTx(onConfirmed?: () => void) {
   const { chainId } = useAccount()
@@ -32,12 +32,34 @@ export function useTx(onConfirmed?: () => void) {
 
   const send = async (args: WriteArgs) => {
     try {
-      if (chainId !== ARC_CHAIN_ID) await switchChainAsync({ chainId: ARC_CHAIN_ID })
+      if (chainId !== ARC_CHAIN_ID) {
+        try {
+          await switchChainAsync({ chainId: ARC_CHAIN_ID })
+        } catch {
+          const ethereum = (window as { ethereum?: { request: (p: unknown) => Promise<unknown> } }).ethereum
+          if (ethereum) {
+            await ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [
+                {
+                  chainId: `0x${ARC_CHAIN_ID.toString(16)}`,
+                  chainName: ARC_CHAIN.name,
+                  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: ['https://publicnode.com', 'https://base.org'],
+                  blockExplorerUrls: [ARC_CHAIN.explorerBase],
+                },
+              ],
+            })
+          }
+        }
+      }
       await writeContractAsync({
         ...args,
+        chainId: ARC_CHAIN_ID,
         dataSuffix: BASE_BUILDER_DATA_SUFFIX,
       } as WriteArgs)
     } catch (error) {
+      console.error('[useTx] send failed:', error)
       const text = parseTxError(error)
       if (text) toast.error(text)
     }
