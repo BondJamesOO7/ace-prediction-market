@@ -3,7 +3,7 @@
  * Ace Prediction Market
  */
 
-import { fallback, http, createConfig } from 'wagmi'
+import { fallback, http, unstable_connector, createConfig } from 'wagmi'
 import { base, baseSepolia, mainnet } from 'wagmi/chains'
 import { injected } from 'wagmi/connectors'
 
@@ -15,12 +15,12 @@ export const config = createConfig({
   },
   transports: {
     [baseSepolia.id]: fallback([
+      unstable_connector(injected),
       http('https://base.org', { batch: false, timeout: 8000 }),
-      http('https://publicnode.com', { batch: false, timeout: 8000 }),
     ]),
     [base.id]: fallback([
+      unstable_connector(injected),
       http('https://base.org', { batch: false, timeout: 8000 }),
-      http('https://publicnode.com', { batch: false, timeout: 8000 }),
     ]),
     [mainnet.id]: http(),
   },
