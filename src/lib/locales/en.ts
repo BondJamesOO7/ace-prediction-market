@@ -23,6 +23,10 @@ export const en = {
   allowUsdcStep: 'Step 1 of 2: Allow USDC',
   betPlacedToast: 'Bet placed',
   viewOnExplorer: 'View transaction on explorer',
+  betConfirmedTitle: 'Bet confirmed!',
+  addMoreToThisMarket: 'Add more to this market?',
+  yesAddMore: 'Yes, add more',
+  noBackToMarkets: 'No, back to markets',
 } as const
 
 export type TranslationDictionary = Record<keyof typeof en, string>
