@@ -45,7 +45,7 @@ export function LanguageSelector() {
       {open && (
         <div
           role="menu"
-          className="glass-inner absolute right-0 z-50 mt-2 grid w-72 grid-cols-2 gap-0.5 overflow-hidden rounded-2xl p-1.5 shadow-xl backdrop-blur-xl"
+          className="glass-inner absolute right-0 z-50 mt-2 grid w-80 grid-cols-2 gap-0.5 overflow-hidden rounded-2xl p-1.5 shadow-xl backdrop-blur-xl"
           style={{ background: 'var(--surface-strong)' }}
         >
           {LANGUAGES.map((lang) => {
