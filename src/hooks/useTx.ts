@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { ARC_CHAIN, ARC_CHAIN_ID, parseTxError } from '@/lib/market'
 
-type WriteArgs = Parameters<ReturnType<typeof useWriteContract>['writeContractAsync']>[0]
+type WriteArgs = Parameters<ReturnType<typeof useWriteContract>['writeContractAsync']>
 
 /**
  * One contract write with real wallet + receipt states.
