@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
 import { erc20Abi } from 'viem'
@@ -52,6 +52,7 @@ export function BetSheet({ target, market, isYes, onClose, onDone, onPlaced }: B
           market={activeMarket}
           isYes={activeIsYes}
           onDone={handleDone}
+          onClose={onClose}
         />
       )}
     </Sheet>
@@ -62,15 +63,23 @@ function BetForm({
   market: m,
   isYes,
   onDone,
+  onClose,
 }: {
   market: MarketView
   isYes: boolean
   onDone: () => void
+  onClose: () => void
 }) {
   const { t } = useLocale()
+  const translate = (key: string, fallback: string) => {
+    const val = (t as (k: string) => string)(key)
+    return !val || val === key ? fallback : val
+  }
+
   const { address, isConnected, chainId } = useAccount()
   const { switchChain } = useSwitchChain()
   const [amount, setAmount] = useState('')
+  const [lastPlacedRaw, setLastPlacedRaw] = useState<bigint | null>(null)
   const raw = toRaw(amount)
 
   const balance = useReadContract({
@@ -95,6 +104,8 @@ function BetForm({
   })
   const betTx = useTx(() => {
     toast.success(t('betPlacedToast'))
+    setLastPlacedRaw(raw)
+    setAmount('')
     void balance.refetch()
     void allowance.refetch()
     onDone()
@@ -139,6 +150,74 @@ function BetForm({
     })
   }
 
+  if (lastPlacedRaw !== null) {
+    return (
+      <div className="space-y-5 py-2">
+        <div className="glass-inner flex flex-col items-center rounded-2xl p-5 text-center">
+          <div
+            className="mb-3 flex size-12 items-center justify-center rounded-full"
+            style={{ background: 'rgba(141,216,159,0.16)', color: 'var(--success)' }}
+          >
+            <CheckCircle2 className="size-7" />
+          </div>
+          <h3 className="display text-lg font-bold" style={{ color: 'var(--ink)' }}>
+            {translate('betConfirmedTitle', 'Bet confirmed!')}
+          </h3>
+          <p className="mt-1 text-sm font-medium" style={{ color: 'var(--muted)' }}>
+            <span className="font-semibold tabular-nums" style={{ color: 'var(--ink)' }}>
+              {formatUsdc(lastPlacedRaw)} USDC
+            </span>{' '}
+            ·{' '}
+            <span className="font-semibold" style={{ color: sideColor }}>
+              {isYes ? t('yes') : t('no')}
+            </span>
+          </p>
+          <p className="mt-2 line-clamp-2 text-xs leading-relaxed" style={{ color: 'var(--subtle)' }}>
+            {m.question}
+          </p>
+
+          {betTx.hash && (
+            <a
+              href={buildTxExplorerUrl(ARC_CHAIN_ID, betTx.hash)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold"
+              style={{ color: 'var(--accent)' }}
+            >
+              {t('viewOnExplorer')} <ExternalLink className="size-3.5" />
+            </a>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-center text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+            {translate('addMoreToThisMarket', 'Add more to this market?')}
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setLastPlacedRaw(null)
+                setAmount('')
+                betTx.reset()
+              }}
+              className="btn-primary min-h-12 rounded-2xl px-3 text-xs font-semibold transition-all active:scale-[0.99] sm:text-sm"
+            >
+              {translate('yesAddMore', 'Yes, add more')}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="glass-inner min-h-12 rounded-2xl px-3 text-xs font-semibold transition-colors hover:bg-white/15 sm:text-sm"
+              style={{ color: 'var(--ink)' }}
+            >
+              {translate('noBackToMarkets', 'No, back to markets')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
   let label: string
   if (wrongChain) label = t('switchToBase')
   else if (raw === 0n) label = t('enterAmount')
@@ -148,6 +227,7 @@ function BetForm({
   else if (betTx.isConfirming) label = t('confirmingBet')
   else if (needsApproval) label = t('allowUsdcStep')
   else label = isYes ? t('betYes') : t('betNo')
+
   return (
     <div className="space-y-4">
       <p className="text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -329,18 +409,6 @@ function BetForm({
           {busy && <Loader2 className="size-4 animate-spin" />}
           {label}
         </button>
-      )}
-
-      {betTx.isSuccess && betTx.hash && (
-        <a
-          href={buildTxExplorerUrl(ARC_CHAIN_ID, betTx.hash)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 text-xs font-semibold"
-          style={{ color: 'var(--accent)' }}
-        >
-          {t('viewOnExplorer')} <ExternalLink className="size-3.5" />
-        </a>
       )}
     </div>
   )
