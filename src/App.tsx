@@ -66,7 +66,7 @@ export default function App() {
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <AceLogo className="size-10 shrink-0 shadow-lg shadow-blue-600/20" />
+          <AceLogo className="size-14 shrink-0 shadow-lg shadow-blue-600/20" />
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
