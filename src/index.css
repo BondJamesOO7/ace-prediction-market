@@ -13,12 +13,17 @@
   --muted: #cbd5e1;
   --subtle: #94a3b8;
   --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(203, 219, 242, 0.55);
+  --border-strong: rgba(203, 219, 242, 0.48);
   --accent: #acc6e9;
   --accent-hover: #cbdbf2;
   --accent-ink: #0d1b2f;
   --success: #8dd89f;
   --danger: #e86d7a;
+
+  /* Design Engineering Motion Tokens (Emil Kowalski / Linear / Apple) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
 }
 
 html.light {
@@ -32,7 +37,7 @@ html.light {
   --muted: #475569;
   --subtle: #64748b;
   --border: rgba(0, 82, 255, 0.15);
-  --border-strong: rgba(0, 82, 255, 0.45);
+  --border-strong: rgba(0, 82, 255, 0.42);
   --accent: #0052ff;
   --accent-hover: #0043d1;
   --accent-ink: #ffffff;
@@ -52,7 +57,8 @@ body {
   background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
-  transition: background 0.25s ease, color 0.25s ease;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background 0.25s var(--ease-snappy), color 0.25s var(--ease-snappy);
 }
 
 .display {
@@ -64,33 +70,123 @@ body {
   font-family: 'JetBrains Mono', Menlo, monospace;
 }
 
+/* Surfaces & Tactile Glass Cards */
 .glass {
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
+  transition:
+    transform 0.28s var(--ease-out-expo),
+    border-color 0.22s var(--ease-snappy),
+    box-shadow 0.28s var(--ease-out-expo),
+    background-color 0.22s var(--ease-snappy);
+}
+
+main .glass {
+  animation: cardEnter 0.42s var(--ease-out-expo) both;
+}
+
+main .glass:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+main .glass:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+main .glass:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+main .glass:nth-child(5) {
+  animation-delay: 180ms;
+}
+
+main .glass:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 14px 34px rgba(3, 10, 24, 0.28);
 }
 
 html.light .glass {
   box-shadow: 0 8px 30px rgba(0, 82, 255, 0.06);
 }
 
+html.light main .glass:hover {
+  box-shadow: 0 14px 32px rgba(0, 82, 255, 0.11);
+}
+
 .glass-inner {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
+  transition:
+    transform 0.2s var(--ease-spring),
+    background-color 0.18s var(--ease-snappy),
+    border-color 0.18s var(--ease-snappy);
 }
 
 html.light .glass-inner {
   background: rgba(0, 82, 255, 0.04);
 }
 
+/* Tactile Buttons & Interactive Controls */
+button {
+  transition:
+    transform 0.18s var(--ease-spring),
+    background-color 0.18s var(--ease-snappy),
+    border-color 0.18s var(--ease-snappy),
+    color 0.18s var(--ease-snappy),
+    box-shadow 0.2s var(--ease-out-expo),
+    opacity 0.18s var(--ease-snappy);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
+  box-shadow: 0 4px 14px rgba(0, 82, 255, 0.18);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 82, 255, 0.26);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Fast, crisp modal & sheet entrance (non-intrusive for frequent use) */
+[role='dialog'],
+.fixed.inset-0 > div {
+  animation: sheetEnter 0.2s var(--ease-out-expo) both;
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 :focus-visible {
@@ -99,8 +195,11 @@ html.light .glass-inner {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
