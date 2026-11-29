@@ -25,4 +25,8 @@ export const es: TranslationDictionary = {
   allowUsdcStep: 'Paso 1 de 2: Autorizar USDC',
   betPlacedToast: 'Apuesta realizada',
   viewOnExplorer: 'Ver transacción en el explorador',
+    betConfirmedTitle: '¡Apuesta confirmada!',
+  addMoreToThisMarket: '¿Quieres aumentar tu apuesta en este mercado?',
+  yesAddMore: 'Sí, apostar más aquí',
+  noBackToMarkets: 'No, volver a mercados',
 }
