@@ -25,4 +25,8 @@ export const ja: TranslationDictionary = {
   allowUsdcStep: 'ステップ 1/2: USDC を許可',
   betPlacedToast: 'ベットが完了しました',
   viewOnExplorer: 'エクスプローラーで取引を見る',
+    betConfirmedTitle: 'ベットが確定しました！',
+  addMoreToThisMarket: 'このマーケットに追加でベットしますか？',
+  yesAddMore: 'はい、追加する',
+  noBackToMarkets: 'いいえ、一覧に戻る',
 }
