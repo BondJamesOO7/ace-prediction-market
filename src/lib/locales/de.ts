@@ -25,4 +25,8 @@ export const de: TranslationDictionary = {
   allowUsdcStep: 'Schritt 1 von 2: USDC freigeben',
   betPlacedToast: 'Wette platziert',
   viewOnExplorer: 'Transaktion im Explorer ansehen',
+    betConfirmedTitle: 'Wette bestätigt!',
+  addMoreToThisMarket: 'Mehr auf diesen Markt setzen?',
+  yesAddMore: 'Ja, mehr setzen',
+  noBackToMarkets: 'Nein, zurück zu Märkten',
 }
