@@ -34,10 +34,11 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="relative w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-3xl"
+            className="relative w-full max-w-md overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-3xl"
             style={{
-              background: 'rgba(18, 36, 60, 0.92)',
-              border: '1px solid var(--border)',
+              background: 'var(--bg)',
+              color: 'var(--ink)',
+              border: '1px solid var(--border-strong)',
               backdropFilter: 'blur(40px) saturate(180%)',
               WebkitBackdropFilter: 'blur(40px) saturate(180%)',
             }}
@@ -54,7 +55,7 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
               <button
                 onClick={onClose}
                 aria-label="Close"
-                className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+                className="flex size-11 items-center justify-center rounded-full transition-colors hover:opacity-75"
                 style={{ color: 'var(--subtle)' }}
               >
                 <X className="size-5" />
