@@ -1,80 +1,62 @@
-export function AceLogo({ className = 'size-10' }: { className?: string }) {
+export function AceLogo({ className = 'size-14' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox="12 12 96 96"
       fill="none"
       xmlns="http://w3.org"
       className={className}
       aria-label="Ace Prediction Market Logo"
     >
       <defs>
-        <linearGradient id="aceBg" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#070B16" />
-        </linearGradient>
-
-        <linearGradient id="aceSapphire" x1="20" y1="22" x2="64" y2="96" gradientUnits="userSpaceOnUse">
+        <linearGradient id="aceSapphire" x1="18" y1="20" x2="64" y2="98" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#38BDF8" />
           <stop offset="50%" stopColor="#0052FF" />
           <stop offset="100%" stopColor="#1D4ED8" />
         </linearGradient>
 
-        <linearGradient id="aceEmerald" x1="48" y1="92" x2="98" y2="34" gradientUnits="userSpaceOnUse">
+        <linearGradient id="aceEmerald" x1="46" y1="94" x2="102" y2="32" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#059669" />
           <stop offset="55%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#6EE7B7" />
+          <stop offset="100%" stopColor="#34D399" />
         </linearGradient>
       </defs>
 
-      {/* Base arredondada */}
-      <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#aceBg)" />
-      <rect
-        x="4.75"
-        y="4.75"
-        width="110.5"
-        height="110.5"
-        rx="27.25"
-        stroke="url(#aceSapphire)"
-        strokeOpacity="0.35"
-        strokeWidth="1.5"
-      />
-
       {/* Arco esquerdo em Azul Safira */}
       <path
-        d="M27 88V58C27 39.8 41.2 25 59 25"
+        d="M22 92V56C22 35.5 38.2 19 58.5 19"
         stroke="url(#aceSapphire)"
-        strokeWidth="8.5"
+        strokeWidth="10"
         strokeLinecap="round"
       />
 
       {/* Arco direito em Verde Esmeralda */}
       <path
-        d="M64 25.4C76.5 27.3 86.8 36.2 90.6 48"
+        d="M65 19.5C79.5 21.8 91.2 32 95.5 45.5"
         stroke="url(#aceEmerald)"
-        strokeWidth="8.5"
+        strokeWidth="10"
         strokeLinecap="round"
       />
 
       {/* Perna esquerda do "A" (Safira) */}
       <path
-        d="M41 88L60 46L69 65"
+        d="M38 92L60 44L70.5 66"
         stroke="url(#aceSapphire)"
-        strokeWidth="8.5"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
       {/* Traço ascendente + Seta de previsão (Esmeralda) */}
       <path
-        d="M49 74L92 43"
+        d="M47 76L97 40"
         stroke="url(#aceEmerald)"
-        strokeWidth="8.5"
+        strokeWidth="10"
         strokeLinecap="round"
       />
       <path
-        d="M77 41H94V58"
+        d="M79 38H99V58"
         stroke="url(#aceEmerald)"
-        strokeWidth="8.5"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
