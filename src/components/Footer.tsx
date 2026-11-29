@@ -2,8 +2,8 @@ import { Github, ExternalLink } from "lucide-react";
 import { ARC_CHAIN, MARKET_ADDRESS } from "../lib/market";
 
 const BASESCAN_LINK = `${ARC_CHAIN.explorerBase}/address/${MARKET_ADDRESS}`;
-const GITHUB_LINK = "https://github.com";
-const X_LINK = "https://x.com";
+const GITHUB_LINK = "https://github.com/BondJamesOO7";
+const X_LINK = "https://x.com/OO7BondJames007";
 
 export function Footer() {
   return (
