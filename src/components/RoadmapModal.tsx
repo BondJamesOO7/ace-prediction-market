@@ -14,12 +14,12 @@ const PHASES = [
   },
   {
     phase: 'Phase 2 · Active',
-    title: 'Automated Market Settlement',
+    title: 'Automated Settlement & RWA Markets',
     status: 'active' as const,
     items: [
       'Triple-source price oracle engine (DeFiLlama, CoinGecko & CoinMarketCap)',
-      'Scheduled daily settlement at 00:02 UTC for crypto closing candles',
-      'Dedicated auto-resolver signer architecture',
+      'Real-World Assets (RWA) markets: tokenized gold (PAXG/XAUT) & RWA tokens (ONDO, LINK)',
+      'Scheduled daily settlement at 00:02 UTC with dedicated auto-resolver signer',
     ],
   },
   {
@@ -34,9 +34,10 @@ const PHASES = [
   },
   {
     phase: 'Phase 4 · Expansion',
-    title: 'Equities, Sports & Onchain Oracles',
+    title: 'Multi-Outcome, Equities, Sports & Onchain Oracles',
     status: 'upcoming' as const,
     items: [
+      'Multi-option markets (3+ outcomes per question alongside binary YES/NO)',
       'US Equities (NVDA, AAPL, TSLA, COIN, MSTR) regular-close markets',
       'Global football & major tournament markets',
       'Direct Chainlink / Pyth onchain price feed settlement',
