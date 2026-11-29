@@ -16,6 +16,16 @@ import { useNow } from './hooks/useNow'
 import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } from './lib/market'
 
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
+type Category = 'all' | 'crypto' | 'rwa' | 'economy' | 'sports' | 'politics'
+
+const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'all', label: 'All Topics' },
+  { id: 'crypto', label: 'Crypto' },
+  { id: 'rwa', label: 'RWA' },
+  { id: 'economy', label: 'Economy' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'politics', label: 'Politics' },
+]
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -33,9 +43,19 @@ function getMarketText(market: MarketView): string {
   return ''
 }
 
+function detectCategory(text: string): Exclude<Category, 'all'> {
+  const q = text.toLowerCase()
+  if (/\b(paxg|xaut|gold|ondo|link|chainlink|rwa|treasur|tokenized|buidl)\b/.test(q)) return 'rwa'
+  if (/\b(fed|cpi|inflation|gdp|rate|nasdaq|s&p|nvda|aapl|tsla|mstr|coin|stock|economy)\b/.test(q)) return 'economy'
+  if (/\b(fifa|world cup|champions|premier|brasileir|nba|nfl|ufc|f1|match|goal|fc|united|madrid|barcelona)\b/.test(q)) return 'sports'
+  if (/\b(election|president|senate|congress|vote|trump|politic|minister|governor)\b/.test(q)) return 'politics'
+  return 'crypto'
+}
+
 export default function App() {
   const now = useNow()
   const { markets, total, owner, isLoading, isError, refetchAll } = useMarkets()
+  const [category, setCategory] = useState<Category>('all')
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
@@ -52,21 +72,34 @@ export default function App() {
 
   const query = search.trim().toLowerCase()
   const searchedMarkets = query ? markets.filter((m) => getMarketText(m).toLowerCase().includes(query)) : markets
-  const visible = searchedMarkets.filter((m) => matchesFilter(m, filter))
+
+  const categoryCounts: Record<Category, number> = {
+    all: searchedMarkets.length,
+    crypto: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'crypto').length,
+    rwa: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'rwa').length,
+    economy: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'economy').length,
+    sports: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'sports').length,
+    politics: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'politics').length,
+  }
+
+  const categoryMarkets =
+    category === 'all' ? searchedMarkets : searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === category)
+
+  const visible = categoryMarkets.filter((m) => matchesFilter(m, filter))
 
   const counts: Record<Filter, number> = {
-    all: searchedMarkets.length,
-    open: searchedMarkets.filter((m) => matchesFilter(m, 'open')).length,
-    pending: searchedMarkets.filter((m) => matchesFilter(m, 'pending')).length,
-    settled: searchedMarkets.filter((m) => matchesFilter(m, 'settled')).length,
-    mine: searchedMarkets.filter((m) => matchesFilter(m, 'mine')).length,
+    all: categoryMarkets.length,
+    open: categoryMarkets.filter((m) => matchesFilter(m, 'open')).length,
+    pending: categoryMarkets.filter((m) => matchesFilter(m, 'pending')).length,
+    settled: categoryMarkets.filter((m) => matchesFilter(m, 'settled')).length,
+    mine: categoryMarkets.filter((m) => matchesFilter(m, 'mine')).length,
   }
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <AceLogo className="size-14 shrink-0 shadow-lg shadow-blue-600/20" />
+          <AceLogo className="size-14 shrink-0" />
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
@@ -107,6 +140,30 @@ export default function App() {
         <WalletPanel markets={markets} total={total} onCreate={() => setCreating(true)} />
 
         <main>
+          {/* Barra de Categorias (Crypto, RWA, Economy, Sports, Politics) */}
+          <div className="mb-3 flex gap-1.5 overflow-x-auto border-b pb-2.5" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label="Market categories">
+            {CATEGORIES.map((c) => {
+              const isSelected = category === c.id
+              return (
+                <button
+                  key={c.id}
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setCategory(c.id)}
+                  className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tracking-wide transition-colors sm:text-sm"
+                  style={{
+                    background: isSelected ? 'var(--surface-strong)' : 'transparent',
+                    color: isSelected ? 'var(--accent)' : 'var(--muted)',
+                    border: isSelected ? '1px solid var(--border-strong)' : '1px solid transparent',
+                  }}
+                >
+                  <span>{c.label}</span>
+                  <span className="text-[11px] opacity-70 tabular-nums">{categoryCounts[c.id]}</span>
+                </button>
+              )
+            })}
+          </div>
+
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
             <input
@@ -183,7 +240,7 @@ export default function App() {
                   ? 'Create the first market and let people bet on the answer.'
                   : query
                     ? `No markets found matching "${search}".`
-                    : 'No markets match this filter right now.'}
+                    : 'No markets in this category or filter yet — create one!'}
               </p>
             </div>
           )}
