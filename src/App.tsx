@@ -8,11 +8,12 @@ import { Footer } from './components/Footer'
 import { HowItWorksModal } from './components/HowItWorksModal'
 import { LanguageSelector } from './components/LanguageSelector'
 import { MarketCard } from './components/MarketCard'
+import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
 import { WalletPanel } from './components/WalletPanel'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
-import { MARKET_ADDRESS, getStatus, type MarketView } from './lib/market'
+import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } from './lib/market'
 
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
 
@@ -63,17 +64,32 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
-      <header className="mb-8 flex items-center justify-between gap-4">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <AceLogo className="size-10 shrink-0 shadow-lg shadow-blue-600/20" />
           <div>
-            <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
+              {IS_TESTNET && (
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.16)',
+                    color: '#f59e0b',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                  }}
+                >
+                  Testnet Beta
+                </span>
+              )}
+            </div>
             <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
               Bet USDC on YES or NO. Winners share the losing side&apos;s pool.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <RoadmapModal />
           <HowItWorksModal />
           <ThemeToggle />
           <LanguageSelector />
@@ -145,7 +161,7 @@ export default function App() {
 
           {isLoading && (
             <div className="glass flex items-center justify-center gap-2 rounded-3xl p-10 text-sm" style={{ color: 'var(--muted)' }}>
-              <Loader2 className="size-4 animate-spin" /> Loading markets from Base Mainnet...
+              <Loader2 className="size-4 animate-spin" /> Loading markets from {ARC_CHAIN.name}...
             </div>
           )}
 
@@ -188,7 +204,6 @@ export default function App() {
       </div>
 
       <Footer />
-
       <CreateSheet open={creating} onClose={() => setCreating(false)} onDone={refetchAll} />
       <BetSheet
         market={bet?.market ?? null}
