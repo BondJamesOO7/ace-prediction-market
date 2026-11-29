@@ -2,8 +2,8 @@ import { Github, ExternalLink } from "lucide-react";
 import { ARC_CHAIN, MARKET_ADDRESS } from "../lib/market";
 
 const BASESCAN_LINK = `${ARC_CHAIN.explorerBase}/address/${MARKET_ADDRESS}`;
-const GITHUB_LINK = "https://github.com/BondJamesOO7";
-const X_LINK = "https://x.com/OO7BondJames007";
+const GITHUB_LINK = "https://github.com";
+const X_LINK = "https://x.com";
 
 export function Footer() {
   return (
@@ -13,14 +13,23 @@ export function Footer() {
           className="flex flex-col items-center justify-between gap-4 text-xs md:flex-row"
           style={{ color: "var(--muted)" }}
         >
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#0052FF]" />
-            <span>
-              Powered by <strong style={{ color: "var(--ink)" }}>{ARC_CHAIN.name}</strong> · Parimutuel Prediction Engine
-            </span>
+          <div className="flex flex-col items-center gap-1 md:items-start">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#0052FF]" />
+              <span>
+                Powered by <strong style={{ color: "var(--ink)" }}>{ARC_CHAIN.name}</strong> · Parimutuel Prediction Engine
+              </span>
+            </div>
+            <span>5% Protocol Fee · 3-Day Refund Guarantee</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <span>
+              Created by <strong style={{ color: "var(--ink)" }}>JamesBondOO7</strong>
+            </span>
+
+            <span style={{ color: "var(--border)" }}>|</span>
+
             <a
               href={BASESCAN_LINK}
               target="_blank"
@@ -40,10 +49,10 @@ export function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
               style={{ color: "var(--ink-2)" }}
-              aria-label="GitHub Repository"
+              aria-label="GitHub Profile"
             >
               <Github className="h-3.5 w-3.5" />
-              <span>BondJamesOO7</span>
+              <span>GitHub</span>
             </a>
 
             <span style={{ color: "var(--border)" }}>|</span>
@@ -74,10 +83,6 @@ export function Footer() {
               </svg>
               <span>jamesbond.oo7</span>
             </span>
-
-            <span style={{ color: "var(--border)" }}>|</span>
-
-            <span>5% Protocol Fee · 3-Day Refund Guarantee</span>
           </div>
         </div>
       </div>
