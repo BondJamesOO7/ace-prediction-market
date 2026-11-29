@@ -25,4 +25,8 @@ export const ko: TranslationDictionary = {
   allowUsdcStep: '1/2단계: USDC 승인',
   betPlacedToast: '베팅 완료',
   viewOnExplorer: '익스플로러에서 트랜잭션 보기',
+    betConfirmedTitle: '베팅이 확정되었습니다!',
+  addMoreToThisMarket: '이 마켓에 추가로 베팅하시겠습니까?',
+  yesAddMore: '예, 추가 베팅',
+  noBackToMarkets: '아니요, 마켓으로 돌아가기',
 }
