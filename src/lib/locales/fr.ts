@@ -25,4 +25,8 @@ export const fr: TranslationDictionary = {
   allowUsdcStep: 'Étape 1 sur 2 : Autoriser USDC',
   betPlacedToast: 'Pari placé',
   viewOnExplorer: "Voir la transaction sur l'explorateur",
+    betConfirmedTitle: 'Pari confirmé !',
+  addMoreToThisMarket: 'Ajouter davantage à ce marché ?',
+  yesAddMore: 'Oui, miser plus ici',
+  noBackToMarkets: 'Non, retour aux marchés',
 }
