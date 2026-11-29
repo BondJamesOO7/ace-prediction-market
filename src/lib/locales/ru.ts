@@ -25,4 +25,8 @@ export const ru: TranslationDictionary = {
   allowUsdcStep: 'Шаг 1 из 2: Разрешить USDC',
   betPlacedToast: 'Ставка принята',
   viewOnExplorer: 'Посмотреть транзакцию в эксплорере',
+    betConfirmedTitle: 'Ставка подтверждена!',
+  addMoreToThisMarket: 'Добавить еще к этому рынку?',
+  yesAddMore: 'Да, добавить',
+  noBackToMarkets: 'Нет, к рынкам',
 }
