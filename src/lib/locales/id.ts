@@ -25,4 +25,8 @@ export const id: TranslationDictionary = {
   allowUsdcStep: 'Langkah 1 dari 2: Izinkan USDC',
   betPlacedToast: 'Taruhan berhasil dipasang',
   viewOnExplorer: 'Lihat transaksi di explorer',
+    betConfirmedTitle: 'Taruhan dikonfirmasi!',
+  addMoreToThisMarket: 'Tambah taruhan lagi di pasar ini?',
+  yesAddMore: 'Ya, tambah lagi',
+  noBackToMarkets: 'Tidak, kembali ke pasar',
 }
