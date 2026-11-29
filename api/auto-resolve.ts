@@ -20,6 +20,13 @@ const ASSET_MAP: Record<string, { llama: string; coingecko: string; cmc: string 
   HYPE: { llama: 'coingecko:hyperliquid', coingecko: 'hyperliquid', cmc: 'HYPE' },
   HYPERLIQUID: { llama: 'coingecko:hyperliquid', coingecko: 'hyperliquid', cmc: 'HYPE' },
   BASE: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH' },
+  // Real-World Assets (RWA) & Tokenized Gold
+  PAXG: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG' },
+  GOLD: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG' },
+  XAUT: { llama: 'coingecko:tether-gold', coingecko: 'tether-gold', cmc: 'XAUT' },
+  ONDO: { llama: 'coingecko:ondo-finance', coingecko: 'ondo-finance', cmc: 'ONDO' },
+  LINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK' },
+  CHAINLINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK' },
 }
 
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
@@ -96,7 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const chainId = Number(process.env.VITE_CHAIN_ID) === 8453 ? 8453 : 84532
   const chain = chainId === 8453 ? base : baseSepolia
-  const rpcUrl = chainId === 8453 ? 'https://base.org' : 'https://base.org'
+  const rpcUrl = chainId === 8453 ? 'https://mainnet.base.org' : 'https://sepolia.base.org'
   const marketAddress = (process.env.VITE_MARKET_ADDRESS ??
     (chainId === 8453
       ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
