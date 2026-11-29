@@ -24,4 +24,8 @@ export const zh: TranslationDictionary = {
   allowUsdcStep: '第 1/2 步：授权 USDC',
   betPlacedToast: '下注成功',
   viewOnExplorer: '在区块浏览器中查看交易',
+    betConfirmedTitle: '下注已确认！',
+  addMoreToThisMarket: '是否继续加注此市场？',
+  yesAddMore: '是，继续加注',
+  noBackToMarkets: '否，返回市场列表',
 }
