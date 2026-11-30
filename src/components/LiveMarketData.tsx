@@ -3,100 +3,119 @@ import { ExternalLink } from 'lucide-react'
 
 interface AssetQuote {
   symbol: string
-  price: number
-  change24h: number
+  price: number | null
+  change24h: number | null
 }
 
-interface LiveStats {
-  assets: AssetQuote[]
-  baseTvl: number | null
-  baseStablecoins: number | null
-}
+const TRACKED_ASSETS = [
+  { id: 'bitcoin', symbol: 'BTC' },
+  { id: 'ethereum', symbol: 'ETH' },
+  { id: 'solana', symbol: 'SOL' },
+  { id: 'hyperliquid', symbol: 'HYPE' },
+  { id: 'pax-gold', symbol: 'PAXG (Gold)' },
+  { id: 'ondo-finance', symbol: 'ONDO' },
+]
 
-function formatPrice(value: number): string {
+function formatPrice(value: number | null): string {
+  if (value === null) return '...'
   if (value >= 1000) return `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
   if (value >= 1) return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return `$${value.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 })}`
 }
 
-function formatCompactUsd(value: number): string {
+function formatCompactUsd(value: number | null): string {
+  if (value === null) return '...'
   if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`
   if (value >= 1e6) return `$${(value / 1e6).toFixed(2)}M`
   return `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 }
 
 export function LiveMarketData() {
-  const [stats, setStats] = useState<LiveStats | null>(null)
+  const [assets, setAssets] = useState<AssetQuote[]>(
+    TRACKED_ASSETS.map((a) => ({ symbol: a.symbol, price: null, change24h: null })),
+  )
+  const [baseTvl, setBaseTvl] = useState<number | null>(null)
+  const [baseStablecoins, setBaseStablecoins] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
 
-    async function load() {
+    async function loadPrices() {
+      // 1. DeFiLlama (sem limite de rate limit no navegador)
       try {
-        const [pricesRes, chainsRes, stablesRes] = await Promise.all([
-          fetch(
-            'https://coingecko.com',
-          ),
-          fetch('https://llama.fi'),
-          fetch('https://llama.fi'),
-        ])
-
-        const pricesJson = pricesRes.ok
-          ? ((await pricesRes.json()) as Record<string, { usd?: number; usd_24h_change?: number }>)
-          : {}
-        const chainsJson = chainsRes.ok
-          ? ((await chainsRes.json()) as Array<{ name?: string; tvl?: number }>)
-          : []
-        const stablesJson = stablesRes.ok
-          ? ((await stablesRes.json()) as Array<{ name?: string; totalCirculatingUSD?: { peggedUSD?: number } }>)
-          : []
-
-        const mapAsset = (id: string, symbol: string): AssetQuote | null => {
-          const item = pricesJson[id]
-          if (!item || typeof item.usd !== 'number') return null
-          return {
-            symbol,
-            price: item.usd,
-            change24h: typeof item.usd_24h_change === 'number' ? item.usd_24h_change : 0,
-          }
+        const coins = TRACKED_ASSETS.map((a) => `coingecko:${a.id}`).join(',')
+        const res = await fetch(`https://llama.fi{coins}`)
+        if (res.ok && active) {
+          const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
+          setAssets((prev) =>
+            prev.map((item, idx) => {
+              const key = `coingecko:${TRACKED_ASSETS[idx].id}`
+              const p = json.coins?.[key]?.price
+              return typeof p === 'number' ? { ...item, price: p } : item
+            }),
+          )
         }
+      } catch { /* ignore */ }
 
-        const assets = [
-          mapAsset('bitcoin', 'BTC'),
-          mapAsset('ethereum', 'ETH'),
-          mapAsset('solana', 'SOL'),
-          mapAsset('hyperliquid', 'HYPE'),
-          mapAsset('pax-gold', 'PAXG (Gold)'),
-          mapAsset('ondo-finance', 'ONDO'),
-        ].filter((a): a is AssetQuote => a !== null)
-
-        const baseChain = chainsJson.find((c) => c.name?.toLowerCase() === 'base')
-        const baseStable = stablesJson.find((c) => c.name?.toLowerCase() === 'base')
-
-        if (active) {
-          setStats({
-            assets,
-            baseTvl: typeof baseChain?.tvl === 'number' ? baseChain.tvl : null,
-            baseStablecoins:
-              typeof baseStable?.totalCirculatingUSD?.peggedUSD === 'number'
-                ? baseStable.totalCirculatingUSD.peggedUSD
-                : null,
-          })
+      // 2. CoinGecko (adiciona variação 24h e atualiza preços)
+      try {
+        const ids = TRACKED_ASSETS.map((a) => a.id).join(',')
+        const res = await fetch(
+          `https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true`,
+        )
+        if (res.ok && active) {
+          const json = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>
+          setAssets((prev) =>
+            prev.map((item, idx) => {
+              const data = json[TRACKED_ASSETS[idx].id]
+              if (!data) return item
+              return {
+                ...item,
+                price: typeof data.usd === 'number' ? data.usd : item.price,
+                change24h: typeof data.usd_24h_change === 'number' ? data.usd_24h_change : item.change24h,
+              }
+            }),
+          )
         }
-      } catch {
-        // Silent fail so UI never breaks on rate limits
-      }
+      } catch { /* ignore */ }
     }
 
-    void load()
-    const timer = setInterval(() => void load(), 60_000)
+    async function loadBaseMetrics() {
+      try {
+        const res = await fetch('https://llama.fi')
+        if (res.ok && active) {
+          const chains = (await res.json()) as Array<{ name?: string; tvl?: number }>
+          const base = chains.find((c) => c.name?.toLowerCase() === 'base')
+          if (typeof base?.tvl === 'number') setBaseTvl(base.tvl)
+        }
+      } catch { /* ignore */ }
+
+      try {
+        const res = await fetch('https://llama.fi')
+        if (res.ok && active) {
+          const stables = (await res.json()) as Array<{
+            name?: string
+            totalCirculatingUSD?: { peggedUSD?: number }
+          }>
+          const base = stables.find((c) => c.name?.toLowerCase() === 'base')
+          const val = base?.totalCirculatingUSD?.peggedUSD
+          if (typeof val === 'number') setBaseStablecoins(val)
+        }
+      } catch { /* ignore */ }
+    }
+
+    void loadPrices()
+    void loadBaseMetrics()
+    const timer = setInterval(() => {
+      void loadPrices()
+      void loadBaseMetrics()
+    }, 60_000)
+
     return () => {
       active = false
       clearInterval(timer)
     }
   }, [])
-
-  if (!stats || stats.assets.length === 0) return null
 
   return (
     <section className="glass mb-6 rounded-3xl p-4 sm:p-5" aria-label="Live market data">
@@ -127,8 +146,8 @@ export function LiveMarketData() {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
-        {stats.assets.map((asset) => {
-          const positive = asset.change24h >= 0
+        {assets.map((asset) => {
+          const positive = (asset.change24h ?? 0) >= 0
           return (
             <div key={asset.symbol} className="glass-inner rounded-2xl p-3">
               <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
@@ -139,42 +158,46 @@ export function LiveMarketData() {
               </div>
               <div
                 className="mt-0.5 text-[11px] font-semibold tabular-nums"
-                style={{ color: positive ? 'var(--success)' : 'var(--danger)' }}
+                style={{
+                  color:
+                    asset.change24h === null
+                      ? 'var(--subtle)'
+                      : positive
+                        ? 'var(--success)'
+                        : 'var(--danger)',
+                }}
               >
-                {positive ? '+' : ''}
-                {asset.change24h.toFixed(2)}% 24h
+                {asset.change24h === null
+                  ? 'Live spot'
+                  : `${positive ? '+' : ''}${asset.change24h.toFixed(2)}% 24h`}
               </div>
             </div>
           )
         })}
 
-        {stats.baseTvl !== null && (
-          <div className="glass-inner rounded-2xl p-3">
-            <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-              Base TVL
-            </div>
-            <div className="mt-1 text-sm font-bold tabular-nums sm:text-base" style={{ color: 'var(--ink)' }}>
-              {formatCompactUsd(stats.baseTvl)}
-            </div>
-            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
-              Onchain TVL
-            </div>
+        <div className="glass-inner rounded-2xl p-3">
+          <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
+            Base TVL
           </div>
-        )}
+          <div className="mt-1 text-sm font-bold tabular-nums sm:text-base" style={{ color: 'var(--ink)' }}>
+            {formatCompactUsd(baseTvl)}
+          </div>
+          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
+            Onchain TVL
+          </div>
+        </div>
 
-        {stats.baseStablecoins !== null && (
-          <div className="glass-inner rounded-2xl p-3">
-            <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-              Base stablecoins
-            </div>
-            <div className="mt-1 text-sm font-bold tabular-nums sm:text-base" style={{ color: 'var(--ink)' }}>
-              {formatCompactUsd(stats.baseStablecoins)}
-            </div>
-            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
-              Total supply
-            </div>
+        <div className="glass-inner rounded-2xl p-3">
+          <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
+            Base stablecoins
           </div>
-        )}
+          <div className="mt-1 text-sm font-bold tabular-nums sm:text-base" style={{ color: 'var(--ink)' }}>
+            {formatCompactUsd(baseStablecoins)}
+          </div>
+          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
+            Total supply
+          </div>
+        </div>
       </div>
     </section>
   )
