@@ -4,19 +4,19 @@
 
 :root {
   --bg: #0b1630;
-  --bg-gradient: radial-gradient(circle at 50% 0%, rgba(0, 82, 255, 0.28) 0%, #0b1630 50%, #102347 100%);
-  --surface: rgba(21, 38, 74, 0.76);
-  --surface-strong: rgba(0, 82, 255, 0.22);
-  --surface-muted: #182c56;
+  --bg-gradient: linear-gradient(180deg, #0b1630 0%, #091326 60%, #0d1d3d 100%);
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-strong: rgba(255, 255, 255, 0.11);
+  --surface-muted: #162647;
   --ink: #ffffff;
   --ink-2: #e2e8f0;
   --muted: #cbd5e1;
   --subtle: #94a3b8;
-  --border: rgba(96, 165, 250, 0.24);
-  --border-strong: rgba(59, 130, 246, 0.65);
-  --accent: #0052ff;
-  --accent-hover: #2563eb;
-  --accent-ink: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(96, 165, 250, 0.5);
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-ink: #060b19;
   --success: #4ade80;
   --danger: #f87171;
 
@@ -106,7 +106,7 @@ main .glass:nth-child(5) {
 main .glass:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
-  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.28);
+  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.22);
 }
 
 html.light .glass {
@@ -118,7 +118,7 @@ html.light main .glass:hover {
 }
 
 .glass-inner {
-  background: rgba(0, 82, 255, 0.11);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   transition:
     transform 0.2s var(--ease-spring),
@@ -146,13 +146,13 @@ button:active:not(:disabled) {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: #0052ff;
+  color: #ffffff;
   box-shadow: 0 4px 16px rgba(0, 82, 255, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: #1a66ff;
   transform: translateY(-1px);
   box-shadow: 0 8px 24px rgba(0, 82, 255, 0.45);
 }
