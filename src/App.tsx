@@ -7,6 +7,7 @@ import { CreateSheet } from './components/CreateSheet'
 import { Footer } from './components/Footer'
 import { HowItWorksModal } from './components/HowItWorksModal'
 import { LanguageSelector } from './components/LanguageSelector'
+import { LiveMarketData } from './components/LiveMarketData'
 import { MarketCard } from './components/MarketCard'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -129,6 +130,8 @@ export default function App() {
           <ConnectKitButton />
         </div>
       </header>
+      <LiveMarketData />
+
       {!MARKET_ADDRESS && (
         <div className="glass mb-6 flex items-start gap-3 rounded-2xl p-4 text-sm" style={{ borderColor: 'var(--danger)' }}>
           <TriangleAlert className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--danger)' }} />
