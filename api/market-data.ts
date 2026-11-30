@@ -1,70 +1,69 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
 const ASSETS = [
-  { id: 'bitcoin', symbol: 'BTC', cmc: 'BTC' },
-  { id: 'ethereum', symbol: 'ETH', cmc: 'ETH' },
-  { id: 'solana', symbol: 'SOL', cmc: 'SOL' },
-  { id: 'hyperliquid', symbol: 'HYPE', cmc: 'HYPE' },
-  { id: 'pax-gold', symbol: 'PAXG (Gold)', cmc: 'PAXG' },
-  { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO' },
+  { id: 'bitcoin', symbol: 'BTC', cmc: 'BTC', binance: 'BTCUSDT' },
+  { id: 'ethereum', symbol: 'ETH', cmc: 'ETH', binance: 'ETHUSDT' },
+  { id: 'solana', symbol: 'SOL', cmc: 'SOL', binance: 'SOLUSDT' },
+  { id: 'hyperliquid', symbol: 'HYPE', cmc: 'HYPE', binance: null },
+  { id: 'pax-gold', symbol: 'PAXG (Gold)', cmc: 'PAXG', binance: 'PAXGUSDT' },
+  { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO', binance: 'ONDOUSDT' },
 ]
 
-const HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; AcePredictionMarket/1.0)',
-  Accept: 'application/json',
-}
-
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120')
+  res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60')
 
   const prices: Record<string, { price: number; change24h: number | null }> = {}
 
-  // 1. CoinGecko
+  // 1. DeFiLlama (cobre todos os 6 incluindo HYPE sem API key)
   try {
-    const ids = ASSETS.map((a) => a.id).join(',')
-    const r = await fetch(
-      `https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true`,
-      { headers: HEADERS },
-    )
+    const coins = ASSETS.map((a) => `coingecko:${a.id}`).join(',')
+    const r = await fetch(`https://llama.fi{coins}`)
     if (r.ok) {
-      const json = (await r.json()) as Record<string, { usd?: number; usd_24h_change?: number }>
+      const json = (await r.json()) as { coins?: Record<string, { price?: number }> }
       for (const a of ASSETS) {
-        const d = json[a.id]
-        if (d && typeof d.usd === 'number') {
-          prices[a.id] = {
-            price: d.usd,
-            change24h: typeof d.usd_24h_change === 'number' ? d.usd_24h_change : null,
+        const p = json.coins?.[`coingecko:${a.id}`]?.price
+        if (typeof p === 'number' && p > 0) {
+          prices[a.id] = { price: p, change24h: null }
+        }
+      }
+    }
+  } catch { /* next */ }
+
+  // 2. Binance 24h ticker (preço + variação 24h)
+  try {
+    const symbols = ASSETS.filter((a) => a.binance).map((a) => `"${a.binance}"`).join(',')
+    const r = await fetch(`https://binance.com[${symbols}]`)
+    if (r.ok) {
+      const list = (await r.json()) as Array<{
+        symbol?: string
+        lastPrice?: string
+        priceChangePercent?: string
+      }>
+      for (const a of ASSETS) {
+        if (!a.binance) continue
+        const hit = list.find((item) => item.symbol === a.binance)
+        if (hit?.lastPrice) {
+          const p = Number(hit.lastPrice)
+          const chg = Number(hit.priceChangePercent)
+          if (Number.isFinite(p) && p > 0) {
+            prices[a.id] = {
+              price: p,
+              change24h: Number.isFinite(chg) ? chg : prices[a.id]?.change24h ?? null,
+            }
           }
         }
       }
     }
-  } catch { /* fallback */ }
+  } catch { /* next */ }
 
-  // 2. DeFiLlama fallback
-  if (Object.keys(prices).length < ASSETS.length) {
-    try {
-      const coins = ASSETS.map((a) => `coingecko:${a.id}`).join(',')
-      const r = await fetch(`https://llama.fi{coins}`, { headers: HEADERS })
-      if (r.ok) {
-        const json = (await r.json()) as { coins?: Record<string, { price?: number }> }
-        for (const a of ASSETS) {
-          const p = json.coins?.[`coingecko:${a.id}`]?.price
-          if (typeof p === 'number' && !prices[a.id]) {
-            prices[a.id] = { price: p, change24h: null }
-          }
-        }
-      }
-    } catch { /* fallback */ }
-  }
-
-  // 3. CoinMarketCap fallback (usando CMC_API_KEY da Vercel)
-  const cmcKey = process.env.CMC_API_KEY
-  if (cmcKey && Object.keys(prices).length < ASSETS.length) {
+  // 3. CoinMarketCap (preenche variação 24h do HYPE e qualquer faltante)
+  const cmcKey = process.env.CMC_API_KEY?.trim()
+  if (cmcKey) {
     try {
       const syms = ASSETS.map((a) => a.cmc).join(',')
       const r = await fetch(
         `https://coinmarketcap.com{syms}&convert=USD`,
-        { headers: { ...HEADERS, 'X-CMC_PRO_API_KEY': cmcKey } },
+        { headers: { 'X-CMC_PRO_API_KEY': cmcKey } },
       )
       if (r.ok) {
         const json = (await r.json()) as {
@@ -72,23 +71,23 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
         }
         for (const a of ASSETS) {
           const q = json.data?.[a.cmc]?.quote?.USD
-          if (q && typeof q.price === 'number' && !prices[a.id]) {
+          if (q && typeof q.price === 'number' && q.price > 0) {
             prices[a.id] = {
-              price: q.price,
-              change24h: typeof q.percent_change_24h === 'number' ? q.percent_change_24h : null,
+              price: prices[a.id]?.price ?? q.price,
+              change24h: typeof q.percent_change_24h === 'number' ? q.percent_change_24h : prices[a.id]?.change24h ?? null,
             }
           }
         }
       }
-    } catch { /* ignore */ }
+    } catch { /* next */ }
   }
 
-  // 4. Base TVL & Stablecoins
+  // 4. Base TVL & Stablecoins via DeFiLlama
   let baseTvl: number | null = null
   let baseStablecoins: number | null = null
 
   try {
-    const r = await fetch('https://llama.fi', { headers: HEADERS })
+    const r = await fetch('https://llama.fi')
     if (r.ok) {
       const chains = (await r.json()) as Array<{ name?: string; tvl?: number }>
       const base = chains.find((c) => c.name?.toLowerCase() === 'base')
@@ -97,7 +96,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   } catch { /* ignore */ }
 
   try {
-    const r = await fetch('https://llama.fi', { headers: HEADERS })
+    const r = await fetch('https://llama.fi')
     if (r.ok) {
       const stables = (await r.json()) as Array<{
         name?: string
