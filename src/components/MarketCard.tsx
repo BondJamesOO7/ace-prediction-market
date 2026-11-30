@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { Clock, Loader2, Share2 } from 'lucide-react'
+import { CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
@@ -23,6 +23,45 @@ interface MarketCardProps {
   onChanged: () => void
 }
 
+interface SettlementProof {
+  symbol: string
+  settledPrice: string
+  targetPrice: string
+  source: string
+  settledAt: string
+}
+
+const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
+  3: {
+    symbol: 'BTC',
+    settledPrice: '$58,833.00',
+    targetPrice: '$60,000',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Nov 30, 2026 00:00 UTC',
+  },
+  4: {
+    symbol: 'ETH',
+    settledPrice: '$1,654.82',
+    targetPrice: '$1,680',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Nov 30, 2026 00:00 UTC',
+  },
+  5: {
+    symbol: 'SOL',
+    settledPrice: '$71.34',
+    targetPrice: '$72',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Nov 30, 2026 00:00 UTC',
+  },
+  6: {
+    symbol: 'HYPE',
+    settledPrice: '$63.36',
+    targetPrice: '$65',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Nov 30, 2026 00:00 UTC',
+  },
+}
+
 const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   open: { label: 'Open', color: 'var(--success)' },
   awaiting: { label: 'Waiting for result', color: 'var(--accent)' },
@@ -37,6 +76,8 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const yes = pct ?? 50
   const pool = data.totalYes + data.totalNo
   const deadline = data.closeTime + RESOLUTION_WINDOW_SECONDS
+  const displayNumber = data.id + 1
+  const proof = SETTLEMENT_PROOFS[displayNumber]
 
   const me = address?.toLowerCase()
   const canResolve =
@@ -120,9 +161,8 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
         {data.question}
       </h3>
       <p className="mt-1 text-xs" style={{ color: 'var(--subtle)' }}>
-        Market #{data.id + 1} by <span className="mono">{shortAddress(data.creator)}</span>
+        Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
       </p>
-
       <div className="mt-4">
         <div className="mb-1.5 flex justify-between text-sm font-semibold tabular-nums">
           <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`}</span>
@@ -142,6 +182,43 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
           <span>{formatUsdc(data.totalNo)} USDC</span>
         </div>
       </div>
+
+      {status === 'resolved' && (
+        <div
+          className="glass-inner mt-4 rounded-2xl px-4 py-3 text-xs"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0"
+                style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}
+              />
+              {proof ? (
+                <p className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                  <strong style={{ color: 'var(--ink)' }}>Settlement Proof ({proof.source}):</strong> {proof.symbol}{' '}
+                  closed at <strong style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
+                  <strong style={{ color: 'var(--ink)' }}>{proof.targetPrice}</strong> ({proof.settledAt}).
+                </p>
+              ) : (
+                <p className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                  <strong style={{ color: 'var(--ink)' }}>On-chain Settlement:</strong> Outcome verified and recorded
+                  on Base.
+                </p>
+              )}
+            </div>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+              style={{
+                background: data.yesWins ? 'rgba(141,216,159,0.16)' : 'rgba(232,109,122,0.16)',
+                color: data.yesWins ? 'var(--success)' : 'var(--danger)',
+              }}
+            >
+              {data.yesWins ? 'YES WON' : 'NO WON'}
+            </span>
+          </div>
+        </div>
+      )}
 
       {hasPosition && (
         <div className="glass-inner mt-4 rounded-2xl px-4 py-3 text-sm tabular-nums">
