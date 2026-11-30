@@ -1,4 +1,4 @@
-import aceLogoImg from './ace-logo.png'
+import aceLogoImg from './ace-logo.png.png'
 
 interface AceLogoProps {
   className?: string
