@@ -7,13 +7,13 @@ interface AssetQuote {
   change24h: number | null
 }
 
-const TRACKED_ASSETS = [
-  { id: 'bitcoin', symbol: 'BTC' },
-  { id: 'ethereum', symbol: 'ETH' },
-  { id: 'solana', symbol: 'SOL' },
-  { id: 'hyperliquid', symbol: 'HYPE' },
-  { id: 'pax-gold', symbol: 'PAXG (Gold)' },
-  { id: 'ondo-finance', symbol: 'ONDO' },
+const INITIAL_ASSETS: AssetQuote[] = [
+  { symbol: 'BTC', price: null, change24h: null },
+  { symbol: 'ETH', price: null, change24h: null },
+  { symbol: 'SOL', price: null, change24h: null },
+  { symbol: 'HYPE', price: null, change24h: null },
+  { symbol: 'PAXG (Gold)', price: null, change24h: null },
+  { symbol: 'ONDO', price: null, change24h: null },
 ]
 
 function formatPrice(value: number | null): string {
@@ -31,86 +31,30 @@ function formatCompactUsd(value: number | null): string {
 }
 
 export function LiveMarketData() {
-  const [assets, setAssets] = useState<AssetQuote[]>(
-    TRACKED_ASSETS.map((a) => ({ symbol: a.symbol, price: null, change24h: null })),
-  )
+  const [assets, setAssets] = useState<AssetQuote[]>(INITIAL_ASSETS)
   const [baseTvl, setBaseTvl] = useState<number | null>(null)
   const [baseStablecoins, setBaseStablecoins] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
 
-    async function loadPrices() {
-      // 1. DeFiLlama (sem limite de rate limit no navegador)
+    async function load() {
       try {
-        const coins = TRACKED_ASSETS.map((a) => `coingecko:${a.id}`).join(',')
-        const res = await fetch(`https://llama.fi{coins}`)
-        if (res.ok && active) {
-          const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
-          setAssets((prev) =>
-            prev.map((item, idx) => {
-              const key = `coingecko:${TRACKED_ASSETS[idx].id}`
-              const p = json.coins?.[key]?.price
-              return typeof p === 'number' ? { ...item, price: p } : item
-            }),
-          )
+        const res = await fetch('/api/market-data')
+        if (!res.ok || !active) return
+        const data = (await res.json()) as {
+          assets?: AssetQuote[]
+          baseTvl?: number | null
+          baseStablecoins?: number | null
         }
-      } catch { /* ignore */ }
-
-      // 2. CoinGecko (adiciona variação 24h e atualiza preços)
-      try {
-        const ids = TRACKED_ASSETS.map((a) => a.id).join(',')
-        const res = await fetch(
-          `https://coingecko.com{ids}&vs_currencies=usd&include_24hr_change=true`,
-        )
-        if (res.ok && active) {
-          const json = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>
-          setAssets((prev) =>
-            prev.map((item, idx) => {
-              const data = json[TRACKED_ASSETS[idx].id]
-              if (!data) return item
-              return {
-                ...item,
-                price: typeof data.usd === 'number' ? data.usd : item.price,
-                change24h: typeof data.usd_24h_change === 'number' ? data.usd_24h_change : item.change24h,
-              }
-            }),
-          )
-        }
+        if (Array.isArray(data.assets) && data.assets.length > 0) setAssets(data.assets)
+        if (typeof data.baseTvl === 'number') setBaseTvl(data.baseTvl)
+        if (typeof data.baseStablecoins === 'number') setBaseStablecoins(data.baseStablecoins)
       } catch { /* ignore */ }
     }
 
-    async function loadBaseMetrics() {
-      try {
-        const res = await fetch('https://llama.fi')
-        if (res.ok && active) {
-          const chains = (await res.json()) as Array<{ name?: string; tvl?: number }>
-          const base = chains.find((c) => c.name?.toLowerCase() === 'base')
-          if (typeof base?.tvl === 'number') setBaseTvl(base.tvl)
-        }
-      } catch { /* ignore */ }
-
-      try {
-        const res = await fetch('https://llama.fi')
-        if (res.ok && active) {
-          const stables = (await res.json()) as Array<{
-            name?: string
-            totalCirculatingUSD?: { peggedUSD?: number }
-          }>
-          const base = stables.find((c) => c.name?.toLowerCase() === 'base')
-          const val = base?.totalCirculatingUSD?.peggedUSD
-          if (typeof val === 'number') setBaseStablecoins(val)
-        }
-      } catch { /* ignore */ }
-    }
-
-    void loadPrices()
-    void loadBaseMetrics()
-    const timer = setInterval(() => {
-      void loadPrices()
-      void loadBaseMetrics()
-    }, 60_000)
-
+    void load()
+    const timer = setInterval(() => void load(), 60_000)
     return () => {
       active = false
       clearInterval(timer)
