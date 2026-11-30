@@ -1,18 +1,18 @@
 export function AceLogo({ className = 'size-14' }: { className?: string }) {
   return (
     <svg
-      viewBox="8 8 106 102"
+      viewBox="6 2 118 104"
       fill="none"
       xmlns="http://w3.org"
       className={className}
-      style={{ filter: 'drop-shadow(0 4px 12px rgba(16, 185, 129, 0.22))' }}
+      style={{ filter: 'drop-shadow(0 4px 10px rgba(16, 185, 129, 0.2))' }}
       aria-label="Ace Prediction Market Logo"
     >
       <defs>
         {/* Gradientes Safira (Esquerda) */}
         <linearGradient id="sapphireLight" x1="20" y1="18" x2="58" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#93C5FD" />
-          <stop offset="40%" stopColor="#3B82F6" />
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="45%" stopColor="#2563EB" />
           <stop offset="100%" stopColor="#1D4ED8" />
         </linearGradient>
         <linearGradient id="sapphireDark" x1="20" y1="18" x2="58" y2="96" gradientUnits="userSpaceOnUse">
@@ -27,8 +27,8 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
 
         {/* Gradientes Esmeralda (Direita) */}
         <linearGradient id="emeraldLight" x1="58" y1="18" x2="102" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#D1FAE5" />
-          <stop offset="40%" stopColor="#10B981" />
+          <stop offset="0%" stopColor="#6EE7B7" />
+          <stop offset="45%" stopColor="#10B981" />
           <stop offset="100%" stopColor="#047857" />
         </linearGradient>
         <linearGradient id="emeraldDark" x1="58" y1="18" x2="102" y2="96" gradientUnits="userSpaceOnUse">
@@ -41,11 +41,11 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
           <stop offset="100%" stopColor="#059669" stopOpacity="0.15" />
         </linearGradient>
 
-        {/* Gradiente da Seta Longa de Alta */}
-        <linearGradient id="arrowGrad" x1="34" y1="68" x2="108" y2="20" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="35%" stopColor="#34D399" />
-          <stop offset="100%" stopColor="#A7F3D0" />
+        {/* Gradiente da Seta Longa (nítido no fundo claro e escuro) */}
+        <linearGradient id="arrowGrad" x1="32" y1="64" x2="116" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#2563EB" />
+          <stop offset="42%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#059669" />
         </linearGradient>
       </defs>
 
@@ -61,7 +61,7 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
       <path
         d="M22 93V52C22 33.2 38 18 57 18"
         stroke="url(#sapphireRim)"
-        strokeWidth="2.1"
+        strokeWidth="2"
         strokeLinecap="round"
       />
 
@@ -77,7 +77,7 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
       <path
         d="M63 18C82 18 98 33.2 98 52V93"
         stroke="url(#emeraldRim)"
-        strokeWidth="2.1"
+        strokeWidth="2"
         strokeLinecap="round"
       />
 
@@ -90,7 +90,7 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
         x2="24"
         y2="95.2"
         stroke="url(#sapphireRim)"
-        strokeWidth="2"
+        strokeWidth="1.9"
         strokeLinecap="round"
       />
 
@@ -103,47 +103,46 @@ export function AceLogo({ className = 'size-14' }: { className?: string }) {
         x2="96"
         y2="95.2"
         stroke="url(#emeraldRim)"
-        strokeWidth="2"
+        strokeWidth="1.9"
         strokeLinecap="round"
       />
 
-      {/* Sombra projetada sob a seta longa */}
+      {/* Recorte limpo adaptativo ao fundo (elimina contorno preto no tema claro) */}
       <path
-        d="M36 62L56 80L100 31"
-        stroke="#040812"
-        strokeWidth="14"
+        d="M34 61L55 80L109 20"
+        stroke="var(--bg)"
+        strokeWidth="15"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeOpacity="0.65"
       />
 
-      {/* Seta longa de alta cruzando o "A" */}
+      {/* Haste longa da Seta cruzando o "A" */}
       <path
-        d="M36 60L56 78L100 29"
+        d="M34 61L55 80L109 20"
         stroke="url(#arrowGrad)"
-        strokeWidth="8.5"
+        strokeWidth="9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Filete branco brilhante no topo da seta */}
+      {/* Filete de luz no topo da haste */}
       <path
-        d="M36.5 57.8L56 75.3L99 27.3"
+        d="M34.5 58.8L55 77.3L108 18.4"
         stroke="#FFFFFF"
-        strokeOpacity="0.85"
-        strokeWidth="2"
+        strokeOpacity="0.8"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Ponta triangular ampla e bem definida */}
-      <polygon points="111,16 86,23 104,41" fill="url(#emeraldLight)" />
-      <polygon points="111,16 96.5,31.5 104,41" fill="url(#emeraldDark)" />
+      {/* Ponta triangular ampla e projetada bem para fora */}
+      <polygon points="120,8 95,15 113,32" fill="url(#emeraldLight)" />
+      <polygon points="120,8 105.5,23 113,32" fill="url(#emeraldDark)" />
       <polyline
-        points="87,23.4 110.2,16.8 103.6,40"
+        points="96,15.4 119.2,8.8 112.6,31"
         stroke="#FFFFFF"
         strokeOpacity="0.85"
-        strokeWidth="2"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
