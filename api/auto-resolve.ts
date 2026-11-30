@@ -11,7 +11,7 @@ const MARKET_ABI = parseAbi([
   'function resolveMarket(uint256 id, bool yesWins)',
 ])
 
-const ASSET_MAP: Record<string, { llama: string; cmc: string; kraken?: string }> = {
+const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string; yahoo?: string }> = {
   BTC: { llama: 'coingecko:bitcoin', cmc: 'BTC', kraken: 'XXBTZUSD' },
   BITCOIN: { llama: 'coingecko:bitcoin', cmc: 'BTC', kraken: 'XXBTZUSD' },
   ETH: { llama: 'coingecko:ethereum', cmc: 'ETH', kraken: 'XETHZUSD' },
@@ -27,6 +27,8 @@ const ASSET_MAP: Record<string, { llama: string; cmc: string; kraken?: string }>
   ONDO: { llama: 'coingecko:ondo-finance', cmc: 'ONDO', kraken: 'ONDOUSD' },
   LINK: { llama: 'coingecko:chainlink', cmc: 'LINK', kraken: 'LINKUSD' },
   CHAINLINK: { llama: 'coingecko:chainlink', cmc: 'LINK', kraken: 'LINKUSD' },
+  GOOGL: { yahoo: 'GOOGL' },
+  ALPHABET: { yahoo: 'GOOGL' },
 }
 
 function buildUrl(parts: string[], path: string): string {
@@ -52,15 +54,17 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (!asset) return null
 
   // 1. DeFiLlama
-  try {
-    const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
-    const res = await fetch(url)
-    if (res.ok) {
-      const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
-      const price = json.coins?.[asset.llama]?.price
-      if (typeof price === 'number' && price > 0) return { price, source: 'DeFiLlama' }
-    }
-  } catch { /* next */ }
+  if (asset.llama) {
+    try {
+      const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
+      const res = await fetch(url)
+      if (res.ok) {
+        const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
+        const price = json.coins?.[asset.llama]?.price
+        if (typeof price === 'number' && price > 0) return { price, source: 'DeFiLlama' }
+      }
+    } catch { /* next */ }
+  }
 
   // 2. Kraken
   if (asset.kraken) {
@@ -78,7 +82,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
   // 3. CoinMarketCap
   const cmcKey = process.env.CMC_API_KEY?.trim()
-  if (cmcKey) {
+  if (cmcKey && asset.cmc) {
     try {
       const url = buildUrl(
         ['pro-api', 'coinmarketcap', 'com'],
@@ -91,6 +95,21 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
         }
         const price = json.data?.[asset.cmc]?.quote?.USD?.price
         if (typeof price === 'number' && price > 0) return { price, source: 'CoinMarketCap' }
+      }
+    } catch { /* next */ }
+  }
+
+  // 4. Yahoo Finance (para ações como GOOGL)
+  if (asset.yahoo) {
+    try {
+      const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })
+      if (res.ok) {
+        const json = (await res.json()) as {
+          chart?: { result?: Array<{ meta?: { regularMarketPrice?: number } }> }
+        }
+        const price = json.chart?.result?.[0]?.meta?.regularMarketPrice
+        if (typeof price === 'number' && price > 0) return { price, source: 'Yahoo Finance (NASDAQ)' }
       }
     } catch { /* next */ }
   }
@@ -173,6 +192,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const yesWins = parsed.isAbove ? quote.price > parsed.target : quote.price < parsed.target
+      const outcomeLabel = yesWins ? 'YES' : 'NO'
+      const comparison = quote.price > parsed.target ? 'above' : 'below'
+
       try {
         const hash = await walletClient.writeContract({
           address: marketAddress,
@@ -183,6 +205,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         results.push({
           id,
+          status: 'resolved',
           question: m.question,
           symbol: parsed.symbol,
           target: parsed.target,
@@ -190,6 +213,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           source: quote.source,
           yesWins,
           txHash: hash,
+          proofMessage: `${parsed.symbol} settled at $${quote.price.toLocaleString('en-US', { maximumFractionDigits: 2 })} (${comparison} target $${parsed.target.toLocaleString('en-US')}) via ${quote.source} → ${outcomeLabel} wins.`,
         })
       } catch (txErr) {
         results.push({
@@ -204,16 +228,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(200).json({
+      ok: true,
       chainId,
       marketAddress,
       contractOwner,
       resolver: account.address,
-      checked: total,
-      resolved: results,
+      resolvedCount: results.length,
+      results,
     })
   } catch (err) {
     return res.status(500).json({
-      error: err instanceof Error ? err.message : String(err),
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unknown error',
     })
   }
 }
