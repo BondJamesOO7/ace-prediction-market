@@ -183,7 +183,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
         </div>
       </div>
 
-      {status === 'resolved' && (
+      {(status === 'resolved' || (status === 'refund' && proof)) && (
         <div
           className="glass-inner mt-4 rounded-2xl px-4 py-3 text-xs"
           style={{ border: '1px solid var(--border)' }}
@@ -214,7 +214,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
                 color: data.yesWins ? 'var(--success)' : 'var(--danger)',
               }}
             >
-              {data.yesWins ? 'YES WON' : 'NO WON'}
+              {status === 'refund' ? 'NO WON (UNILATERAL REFUND)' : data.yesWins ? 'YES WON' : 'NO WON'}
             </span>
           </div>
         </div>
