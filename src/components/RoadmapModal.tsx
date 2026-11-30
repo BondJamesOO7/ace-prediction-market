@@ -38,7 +38,7 @@ const PHASES = [
     status: 'upcoming' as const,
     items: [
       'Multi-option markets (3+ outcomes per question alongside binary YES/NO)',
-      'US Equities (NVDA, AAPL, TSLA, COIN, MSTR) regular-close markets',
+      'US Equities (NVDA, AAPL, TSLA, COIN, MSTR, GOOGL) regular-close markets',
       'Global football & major tournament markets',
       'Direct Chainlink / Pyth onchain price feed settlement',
     ],
@@ -66,15 +66,15 @@ export function RoadmapModal() {
           onClick={() => setOpen(false)}
         >
           <div
-            className="glass max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
+            className="glass max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 sm:p-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-5 flex items-center justify-between gap-4">
+            <div className="mb-6 flex items-center justify-between gap-4">
               <div>
-                <h2 className="display text-xl font-bold" style={{ color: 'var(--ink)' }}>
+                <h2 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
                   Product Roadmap
                 </h2>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+                <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
                   Building the simplest non-custodial prediction market on Base
                 </p>
               </div>
@@ -82,19 +82,19 @@ export function RoadmapModal() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close roadmap"
-                className="glass-inner flex size-9 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                className="glass-inner flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/15"
                 style={{ color: 'var(--muted)' }}
               >
-                <X className="size-4" />
+                <X className="size-5" />
               </button>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               {PHASES.map((p) => (
-                <div key={p.phase} className="glass-inner rounded-2xl p-4">
+                <div key={p.phase} className="glass-inner rounded-2xl p-5">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span
-                      className="text-[11px] font-bold uppercase tracking-wider"
+                      className="text-xs font-bold uppercase tracking-wider"
                       style={{
                         color:
                           p.status === 'done'
@@ -108,15 +108,15 @@ export function RoadmapModal() {
                     </span>
                     {p.status === 'done' && <CheckCircle2 className="size-4" style={{ color: 'var(--success)' }} />}
                     {p.status === 'active' && <Clock className="size-4" style={{ color: 'var(--accent)' }} />}
-                    {p.status === 'upcoming' && <Circle className="size-3.5" style={{ color: 'var(--subtle)' }} />}
+                    {p.status === 'upcoming' && <Circle className="size-4" style={{ color: 'var(--subtle)' }} />}
                   </div>
-                  <h3 className="display text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                  <h3 className="display text-base sm:text-lg font-bold" style={{ color: 'var(--ink)' }}>
                     {p.title}
                   </h3>
-                  <ul className="mt-2 space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                  <ul className="mt-2.5 space-y-2 text-sm leading-relaxed" style={{ color: 'var(--ink-2)' }}>
                     {p.items.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <span className="mt-1.5 size-1 shrink-0 rounded-full bg-current opacity-60" />
+                      <li key={item} className="flex items-start gap-2.5">
+                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-current opacity-70" />
                         <span>{item}</span>
                       </li>
                     ))}
