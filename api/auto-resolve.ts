@@ -10,22 +10,22 @@ const MARKET_ABI = parseAbi([
   'function resolveMarket(uint256 id, bool yesWins)',
 ])
 
-const ASSET_MAP: Record<string, { llama: string; coingecko: string; cmc: string; binance?: string }> = {
-  BTC: { llama: 'coingecko:bitcoin', coingecko: 'bitcoin', cmc: 'BTC', binance: 'BTCUSDT' },
-  BITCOIN: { llama: 'coingecko:bitcoin', coingecko: 'bitcoin', cmc: 'BTC', binance: 'BTCUSDT' },
-  ETH: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', binance: 'ETHUSDT' },
-  ETHEREUM: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', binance: 'ETHUSDT' },
-  SOL: { llama: 'coingecko:solana', coingecko: 'solana', cmc: 'SOL', binance: 'SOLUSDT' },
-  SOLANA: { llama: 'coingecko:solana', coingecko: 'solana', cmc: 'SOL', binance: 'SOLUSDT' },
+const ASSET_MAP: Record<string, { llama: string; coingecko: string; cmc: string; kraken?: string }> = {
+  BTC: { llama: 'coingecko:bitcoin', coingecko: 'bitcoin', cmc: 'BTC', kraken: 'XXBTZUSD' },
+  BITCOIN: { llama: 'coingecko:bitcoin', coingecko: 'bitcoin', cmc: 'BTC', kraken: 'XXBTZUSD' },
+  ETH: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', kraken: 'XETHZUSD' },
+  ETHEREUM: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', kraken: 'XETHZUSD' },
+  SOL: { llama: 'coingecko:solana', coingecko: 'solana', cmc: 'SOL', kraken: 'SOLUSD' },
+  SOLANA: { llama: 'coingecko:solana', coingecko: 'solana', cmc: 'SOL', kraken: 'SOLUSD' },
   HYPE: { llama: 'coingecko:hyperliquid', coingecko: 'hyperliquid', cmc: 'HYPE' },
   HYPERLIQUID: { llama: 'coingecko:hyperliquid', coingecko: 'hyperliquid', cmc: 'HYPE' },
-  BASE: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', binance: 'ETHUSDT' },
-  PAXG: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG', binance: 'PAXGUSDT' },
-  GOLD: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG', binance: 'PAXGUSDT' },
+  BASE: { llama: 'coingecko:ethereum', coingecko: 'ethereum', cmc: 'ETH', kraken: 'XETHZUSD' },
+  PAXG: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG', kraken: 'PAXGUSD' },
+  GOLD: { llama: 'coingecko:pax-gold', coingecko: 'pax-gold', cmc: 'PAXG', kraken: 'PAXGUSD' },
   XAUT: { llama: 'coingecko:tether-gold', coingecko: 'tether-gold', cmc: 'XAUT' },
-  ONDO: { llama: 'coingecko:ondo-finance', coingecko: 'ondo-finance', cmc: 'ONDO', binance: 'ONDOUSDT' },
-  LINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK', binance: 'LINKUSDT' },
-  CHAINLINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK', binance: 'LINKUSDT' },
+  ONDO: { llama: 'coingecko:ondo-finance', coingecko: 'ondo-finance', cmc: 'ONDO', kraken: 'ONDOUSD' },
+  LINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK', kraken: 'LINKUSD' },
+  CHAINLINK: { llama: 'coingecko:chainlink', coingecko: 'chainlink', cmc: 'LINK', kraken: 'LINKUSD' },
 }
 
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
@@ -56,31 +56,20 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
     }
   } catch { /* next */ }
 
-  // 2. Binance Spot
-  if (asset.binance) {
+  // 2. Kraken Public Ticker
+  if (asset.kraken) {
     try {
-      const res = await fetch(`https://binance.com{asset.binance}`)
+      const res = await fetch(`https://kraken.com{asset.kraken}`)
       if (res.ok) {
-        const json = (await res.json()) as { price?: string }
-        const price = Number(json.price)
-        if (Number.isFinite(price) && price > 0) return { price, source: 'Binance' }
+        const json = (await res.json()) as { result?: Record<string, { c?: [string, string] }> }
+        const entry = json.result ? Object.values(json.result)[0] : undefined
+        const price = Number(entry?.c?.[0])
+        if (Number.isFinite(price) && price > 0) return { price, source: 'Kraken' }
       }
     } catch { /* next */ }
   }
 
-  // 3. CoinGecko
-  try {
-    const res = await fetch(
-      `https://coingecko.com{asset.coingecko}&vs_currencies=usd`,
-    )
-    if (res.ok) {
-      const json = (await res.json()) as Record<string, { usd?: number }>
-      const price = json[asset.coingecko]?.usd
-      if (typeof price === 'number' && price > 0) return { price, source: 'CoinGecko' }
-    }
-  } catch { /* next */ }
-
-  // 4. CoinMarketCap
+  // 3. CoinMarketCap
   const cmcKey = process.env.CMC_API_KEY?.trim()
   if (cmcKey) {
     try {
@@ -108,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(401).json({ error: 'Unauthorized' })
     }
 
-    const rawPk = process.env.RESOLVER_PRIVATE_KEY?.trim()
+    const rawPk = process.env.RESOLVER_PRIVATE_KEY?.replace(/\s+/g, '') ?? ''
     if (!rawPk) {
       return res.status(500).json({ error: 'Missing RESOLVER_PRIVATE_KEY env var' })
     }
@@ -117,10 +106,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const chainId = Number(process.env.VITE_CHAIN_ID) === 8453 ? 8453 : 84532
     const chain = chainId === 8453 ? base : baseSepolia
     const rpcUrl = chainId === 8453 ? 'https://base.org' : 'https://base.org'
-    const marketAddress = (process.env.VITE_MARKET_ADDRESS?.trim() ||
-      (chainId === 8453
+
+    const rawAddr = (process.env.VITE_MARKET_ADDRESS ?? '').replace(/\s+/g, '').toLowerCase()
+    const marketAddress = (/^0x[0-9a-f]{40}$/.test(rawAddr)
+      ? rawAddr
+      : chainId === 8453
         ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
-        : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215')) as Address
+        : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215') as Address
 
     const publicClient = createPublicClient({ chain, transport: http(rpcUrl) })
     const account = privateKeyToAccount(pk)
@@ -189,6 +181,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({
       chainId,
+      marketAddress,
       resolver: account.address,
       checked: total,
       resolved: results,
