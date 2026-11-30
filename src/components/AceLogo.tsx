@@ -1,151 +1,83 @@
-export function AceLogo({ className = 'size-14' }: { className?: string }) {
+interface AceLogoProps {
+  className?: string
+}
+
+export function AceLogo({ className = 'size-14' }: AceLogoProps) {
   return (
     <svg
-      viewBox="6 2 118 104"
+      viewBox="0 0 120 120"
       fill="none"
       xmlns="http://w3.org"
       className={className}
-      style={{ filter: 'drop-shadow(0 4px 10px rgba(16, 185, 129, 0.2))' }}
       aria-label="Ace Prediction Market Logo"
     >
       <defs>
-        {/* Gradientes Safira (Esquerda) */}
-        <linearGradient id="sapphireLight" x1="20" y1="18" x2="58" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="45%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#1D4ED8" />
-        </linearGradient>
-        <linearGradient id="sapphireDark" x1="20" y1="18" x2="58" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1E40AF" />
-          <stop offset="100%" stopColor="#0F172A" />
-        </linearGradient>
-        <linearGradient id="sapphireRim" x1="22" y1="20" x2="56" y2="90" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#93C5FD" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#2563EB" stopOpacity="0.15" />
+        {/* Gradiente Dourado Brilhante */}
+        <linearGradient id="aceGold" x1="18" y1="14" x2="92" y2="106" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF3B8" />
+          <stop offset="28%" stopColor="#F5C85C" />
+          <stop offset="55%" stopColor="#D4982A" />
+          <stop offset="82%" stopColor="#FCE08B" />
+          <stop offset="100%" stopColor="#B87D18" />
         </linearGradient>
 
-        {/* Gradientes Esmeralda (Direita) */}
-        <linearGradient id="emeraldLight" x1="58" y1="18" x2="102" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6EE7B7" />
-          <stop offset="45%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#047857" />
-        </linearGradient>
-        <linearGradient id="emeraldDark" x1="58" y1="18" x2="102" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#065F46" />
-          <stop offset="100%" stopColor="#022C22" />
-        </linearGradient>
-        <linearGradient id="emeraldRim" x1="62" y1="20" x2="98" y2="90" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#6EE7B7" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#059669" stopOpacity="0.15" />
+        {/* Gradiente Prata Metálico Brilhante */}
+        <linearGradient id="aceSilver" x1="56" y1="16" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="30%" stopColor="#E2E8F0" />
+          <stop offset="58%" stopColor="#94A3B8" />
+          <stop offset="85%" stopColor="#F1F5F9" />
+          <stop offset="100%" stopColor="#64748B" />
         </linearGradient>
 
-        {/* Gradiente da Seta Longa (nítido no fundo claro e escuro) */}
-        <linearGradient id="arrowGrad" x1="32" y1="64" x2="116" y2="12" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="42%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#059669" />
-        </linearGradient>
+        {/* Sombra sutil para dar profundidade 3D */}
+        <filter id="aceShadow" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#040814" floodOpacity="0.45" />
+        </filter>
       </defs>
 
-      {/* Arco Esquerdo Safira */}
-      <path
-        d="M21 95V52C21 32.5 37.5 17 57.5 17V28C43.5 28 31.5 39 31.5 52V85L21 95Z"
-        fill="url(#sapphireLight)"
-      />
-      <path
-        d="M26.5 90V52C26.5 35.5 40 22.5 57.5 22.5V28C43.5 28 31.5 39 31.5 52V85L26.5 90Z"
-        fill="url(#sapphireDark)"
-      />
-      <path
-        d="M22 93V52C22 33.2 38 18 57 18"
-        stroke="url(#sapphireRim)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <g filter="url(#aceShadow)">
+        {/* Arco Circular Dourado de Fundo (parte superior) */}
+        <path
+          d="M 23 68 A 39 39 0 0 1 56 21.5"
+          stroke="url(#aceGold)"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 64 21.5 A 39 39 0 0 1 97 68"
+          stroke="url(#aceGold)"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+        {/* Arco Inferior Dourado */}
+        <path
+          d="M 35 92 A 39 39 0 0 0 85 92"
+          stroke="url(#aceGold)"
+          strokeWidth="3.8"
+          strokeLinecap="round"
+        />
 
-      {/* Arco Direito Esmeralda */}
-      <path
-        d="M62.5 17C82.5 17 99 32.5 99 52V95L88.5 85V52C88.5 39 76.5 28 62.5 28V17Z"
-        fill="url(#emeraldLight)"
-      />
-      <path
-        d="M62.5 22.5C80 22.5 93.5 35.5 93.5 52V90L88.5 85V52C88.5 39 76.5 28 62.5 28V22.5Z"
-        fill="url(#emeraldDark)"
-      />
-      <path
-        d="M63 18C82 18 98 33.2 98 52V93"
-        stroke="url(#emeraldRim)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+        {/* Perna Esquerda do "A" (Dourado) */}
+        <polygon points="60,16 30,98 44,98 60,48" fill="url(#aceGold)" />
 
-      {/* Perna Esquerda do "A" */}
-      <polygon points="60,35 60,55 34,96 23,96" fill="url(#sapphireLight)" />
-      <polygon points="60,44 60,55 34,96 28.5,96" fill="url(#sapphireDark)" />
-      <line
-        x1="59.2"
-        y1="36.5"
-        x2="24"
-        y2="95.2"
-        stroke="url(#sapphireRim)"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
+        {/* Perna Direita do "A" (Prata Brilhante) */}
+        <polygon points="60,16 90,98 76,98 60,48" fill="url(#aceSilver)" />
 
-      {/* Perna Direita do "A" */}
-      <polygon points="60,35 60,55 86,96 97,96" fill="url(#emeraldLight)" />
-      <polygon points="60,44 60,55 86,96 91.5,96" fill="url(#emeraldDark)" />
-      <line
-        x1="60.8"
-        y1="36.5"
-        x2="96"
-        y2="95.2"
-        stroke="url(#emeraldRim)"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-
-      {/* Recorte limpo adaptativo ao fundo (elimina contorno preto no tema claro) */}
-      <path
-        d="M34 61L55 80L109 20"
-        stroke="var(--bg)"
-        strokeWidth="15"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Haste longa da Seta cruzando o "A" */}
-      <path
-        d="M34 61L55 80L109 20"
-        stroke="url(#arrowGrad)"
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Filete de luz no topo da haste */}
-      <path
-        d="M34.5 58.8L55 77.3L108 18.4"
-        stroke="#FFFFFF"
-        strokeOpacity="0.8"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Ponta triangular ampla e projetada bem para fora */}
-      <polygon points="120,8 95,15 113,32" fill="url(#emeraldLight)" />
-      <polygon points="120,8 105.5,23 113,32" fill="url(#emeraldDark)" />
-      <polyline
-        points="96,15.4 119.2,8.8 112.6,31"
-        stroke="#FFFFFF"
-        strokeOpacity="0.85"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        {/* Órbita / Anel Dinâmico (Dourado + Prata) */}
+        <path
+          d="M 14 78 C 10 66, 36 47, 68 38 C 96 30, 112 34, 108 46 C 105 55, 86 68, 60 77"
+          stroke="url(#aceGold)"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 20 82 C 32 88, 64 79, 92 63 C 103 57, 109 50, 108 45"
+          stroke="url(#aceSilver)"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+      </g>
     </svg>
   )
 }
