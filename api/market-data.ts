@@ -9,15 +9,19 @@ const ASSETS = [
   { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO', kraken: 'ONDOUSD' },
 ]
 
+function buildUrl(parts: string[], path: string): string {
+  return `https://${parts.join('.')}${path}`
+}
+
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60')
 
   const prices: Record<string, { price: number; change24h: number | null }> = {}
 
-  // 1. DeFiLlama (cobre todos os 6 incluindo HYPE)
+  // 1. DeFiLlama
   try {
     const coins = ASSETS.map((a) => `coingecko:${a.id}`).join(',')
-    const r = await fetch(`https://llama.fi{coins}`)
+    const r = await fetch(buildUrl(['coins', 'llama', 'fi'], `/prices/current/${coins}`))
     if (r.ok) {
       const json = (await r.json()) as { coins?: Record<string, { price?: number }> }
       for (const a of ASSETS) {
@@ -32,7 +36,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   // 2. Kraken (preço + variação 24h)
   try {
     const pairs = ASSETS.filter((a) => a.kraken).map((a) => a.kraken).join(',')
-    const r = await fetch(`https://kraken.com{pairs}`)
+    const r = await fetch(buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${pairs}`))
     if (r.ok) {
       const json = (await r.json()) as {
         result?: Record<string, { c?: [string, string]; o?: string }>
@@ -57,13 +61,16 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     }
   } catch { /* next */ }
 
-  // 3. CoinMarketCap (variação 24h do HYPE e backup)
+  // 3. CoinMarketCap
   const cmcKey = process.env.CMC_API_KEY?.trim()
   if (cmcKey) {
     try {
       const syms = ASSETS.map((a) => a.cmc).join(',')
       const r = await fetch(
-        `https://coinmarketcap.com{syms}&convert=USD`,
+        buildUrl(
+          ['pro-api', 'coinmarketcap', 'com'],
+          `/v1/cryptocurrency/quotes/latest?symbol=${syms}&convert=USD`,
+        ),
         { headers: { 'X-CMC_PRO_API_KEY': cmcKey } },
       )
       if (r.ok) {
@@ -75,7 +82,10 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
           if (q && typeof q.price === 'number' && q.price > 0) {
             prices[a.id] = {
               price: prices[a.id]?.price ?? q.price,
-              change24h: typeof q.percent_change_24h === 'number' ? q.percent_change_24h : prices[a.id]?.change24h ?? null,
+              change24h:
+                typeof q.percent_change_24h === 'number'
+                  ? q.percent_change_24h
+                  : prices[a.id]?.change24h ?? null,
             }
           }
         }
@@ -83,12 +93,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     } catch { /* next */ }
   }
 
-  // 4. Base TVL & Stablecoins via DeFiLlama
+  // 4. Base TVL & Stablecoins
   let baseTvl: number | null = null
   let baseStablecoins: number | null = null
 
   try {
-    const r = await fetch('https://llama.fi')
+    const r = await fetch(buildUrl(['api', 'llama', 'fi'], '/v2/chains'))
     if (r.ok) {
       const chains = (await r.json()) as Array<{ name?: string; tvl?: number }>
       const base = chains.find((c) => c.name?.toLowerCase() === 'base')
@@ -97,7 +107,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   } catch { /* ignore */ }
 
   try {
-    const r = await fetch('https://llama.fi')
+    const r = await fetch(buildUrl(['stablecoins', 'llama', 'fi'], '/stablecoinchains'))
     if (r.ok) {
       const stables = (await r.json()) as Array<{
         name?: string
