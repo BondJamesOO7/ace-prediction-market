@@ -4,6 +4,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { base, baseSepolia } from 'viem/chains'
 
 const MARKET_ABI = parseAbi([
+  'function owner() view returns (address)',
   'function marketCount() view returns (uint256)',
   'function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins))',
   'function isRefundable(uint256 id) view returns (bool)',
@@ -120,19 +121,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
         : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215') as Address
 
-    // http() sem argumentos usa automaticamente o RPC oficial da viem para Base / Base Sepolia
     const publicClient = createPublicClient({ chain, transport: http() })
     const account = privateKeyToAccount(pk)
     const walletClient = createWalletClient({ account, chain, transport: http() })
 
-    const total = Number(
-      await publicClient.readContract({
+    const [contractOwner, totalBig] = await Promise.all([
+      publicClient.readContract({
+        address: marketAddress,
+        abi: MARKET_ABI,
+        functionName: 'owner',
+      }),
+      publicClient.readContract({
         address: marketAddress,
         abi: MARKET_ABI,
         functionName: 'marketCount',
       }),
-    )
+    ])
 
+    const total = Number(totalBig)
     const now = Math.floor(Date.now() / 1000)
     const results: unknown[] = []
 
@@ -167,28 +173,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const yesWins = parsed.isAbove ? quote.price > parsed.target : quote.price < parsed.target
-      const hash = await walletClient.writeContract({
-        address: marketAddress,
-        abi: MARKET_ABI,
-        functionName: 'resolveMarket',
-        args: [BigInt(id), yesWins],
-      })
+      try {
+        const hash = await walletClient.writeContract({
+          address: marketAddress,
+          abi: MARKET_ABI,
+          functionName: 'resolveMarket',
+          args: [BigInt(id), yesWins],
+        })
 
-      results.push({
-        id,
-        question: m.question,
-        symbol: parsed.symbol,
-        target: parsed.target,
-        fetchedPrice: quote.price,
-        source: quote.source,
-        yesWins,
-        txHash: hash,
-      })
+        results.push({
+          id,
+          question: m.question,
+          symbol: parsed.symbol,
+          target: parsed.target,
+          fetchedPrice: quote.price,
+          source: quote.source,
+          yesWins,
+          txHash: hash,
+        })
+      } catch (txErr) {
+        results.push({
+          id,
+          status: 'reverted',
+          question: m.question,
+          totalYes: m.totalYes.toString(),
+          totalNo: m.totalNo.toString(),
+          reason: txErr instanceof Error ? txErr.message.split('\n')[0] : String(txErr),
+        })
+      }
     }
 
     return res.status(200).json({
       chainId,
       marketAddress,
+      contractOwner,
       resolver: account.address,
       checked: total,
       resolved: results,
