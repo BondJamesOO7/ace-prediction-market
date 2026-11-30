@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
 const ASSETS = [
-  { id: 'bitcoin', symbol: 'BTC', cmc: 'BTC', binance: 'BTCUSDT' },
-  { id: 'ethereum', symbol: 'ETH', cmc: 'ETH', binance: 'ETHUSDT' },
-  { id: 'solana', symbol: 'SOL', cmc: 'SOL', binance: 'SOLUSDT' },
-  { id: 'hyperliquid', symbol: 'HYPE', cmc: 'HYPE', binance: null },
-  { id: 'pax-gold', symbol: 'PAXG (Gold)', cmc: 'PAXG', binance: 'PAXGUSDT' },
-  { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO', binance: 'ONDOUSDT' },
+  { id: 'bitcoin', symbol: 'BTC', cmc: 'BTC', kraken: 'XXBTZUSD' },
+  { id: 'ethereum', symbol: 'ETH', cmc: 'ETH', kraken: 'XETHZUSD' },
+  { id: 'solana', symbol: 'SOL', cmc: 'SOL', kraken: 'SOLUSD' },
+  { id: 'hyperliquid', symbol: 'HYPE', cmc: 'HYPE', kraken: null },
+  { id: 'pax-gold', symbol: 'PAXG (Gold)', cmc: 'PAXG', kraken: 'PAXGUSD' },
+  { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO', kraken: 'ONDOUSD' },
 ]
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
@@ -14,7 +14,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
 
   const prices: Record<string, { price: number; change24h: number | null }> = {}
 
-  // 1. DeFiLlama (cobre todos os 6 incluindo HYPE sem API key)
+  // 1. DeFiLlama (cobre todos os 6 incluindo HYPE)
   try {
     const coins = ASSETS.map((a) => `coingecko:${a.id}`).join(',')
     const r = await fetch(`https://llama.fi{coins}`)
@@ -29,26 +29,27 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     }
   } catch { /* next */ }
 
-  // 2. Binance 24h ticker (preço + variação 24h)
+  // 2. Kraken (preço + variação 24h)
   try {
-    const symbols = ASSETS.filter((a) => a.binance).map((a) => `"${a.binance}"`).join(',')
-    const r = await fetch(`https://binance.com[${symbols}]`)
+    const pairs = ASSETS.filter((a) => a.kraken).map((a) => a.kraken).join(',')
+    const r = await fetch(`https://kraken.com{pairs}`)
     if (r.ok) {
-      const list = (await r.json()) as Array<{
-        symbol?: string
-        lastPrice?: string
-        priceChangePercent?: string
-      }>
-      for (const a of ASSETS) {
-        if (!a.binance) continue
-        const hit = list.find((item) => item.symbol === a.binance)
-        if (hit?.lastPrice) {
-          const p = Number(hit.lastPrice)
-          const chg = Number(hit.priceChangePercent)
-          if (Number.isFinite(p) && p > 0) {
+      const json = (await r.json()) as {
+        result?: Record<string, { c?: [string, string]; o?: string }>
+      }
+      if (json.result) {
+        for (const a of ASSETS) {
+          if (!a.kraken) continue
+          const entry =
+            json.result[a.kraken] ??
+            Object.entries(json.result).find(([k]) => k.includes(a.cmc))?.[1]
+          const last = Number(entry?.c?.[0])
+          const open = Number(entry?.o)
+          if (Number.isFinite(last) && last > 0) {
+            const chg = Number.isFinite(open) && open > 0 ? ((last - open) / open) * 100 : null
             prices[a.id] = {
-              price: p,
-              change24h: Number.isFinite(chg) ? chg : prices[a.id]?.change24h ?? null,
+              price: last,
+              change24h: chg ?? prices[a.id]?.change24h ?? null,
             }
           }
         }
@@ -56,7 +57,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     }
   } catch { /* next */ }
 
-  // 3. CoinMarketCap (preenche variação 24h do HYPE e qualquer faltante)
+  // 3. CoinMarketCap (variação 24h do HYPE e backup)
   const cmcKey = process.env.CMC_API_KEY?.trim()
   if (cmcKey) {
     try {
