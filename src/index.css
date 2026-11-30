@@ -3,22 +3,22 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0d1b2f;
-  --bg-gradient: linear-gradient(180deg, #0d1b2f 0%, #0d1b2f 58%, #122d45 100%);
-  --surface: rgba(255, 255, 255, 0.07);
-  --surface-strong: rgba(255, 255, 255, 0.11);
-  --surface-muted: #1f2f44;
-  --ink: #f9faf3;
-  --ink-2: #e3ecf9;
-  --muted: #cbd5e1;
-  --subtle: #94a3b8;
-  --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(203, 219, 242, 0.48);
-  --accent: #acc6e9;
-  --accent-hover: #cbdbf2;
-  --accent-ink: #0d1b2f;
-  --success: #8dd89f;
-  --danger: #e86d7a;
+  --bg: #060b19;
+  --bg-gradient: radial-gradient(circle at 50% 0%, rgba(0, 82, 255, 0.18) 0%, #060b19 48%, #09132b 100%);
+  --surface: rgba(13, 25, 51, 0.72);
+  --surface-strong: rgba(0, 82, 255, 0.14);
+  --surface-muted: #112042;
+  --ink: #f8fafc;
+  --ink-2: #e2e8f0;
+  --muted: #94a3b8;
+  --subtle: #7c90b0;
+  --border: rgba(56, 114, 255, 0.18);
+  --border-strong: rgba(0, 82, 255, 0.55);
+  --accent: #0052ff;
+  --accent-hover: #1a66ff;
+  --accent-ink: #ffffff;
+  --success: #4ade80;
+  --danger: #f87171;
 
   /* Design Engineering Motion Tokens (Emil Kowalski / Linear / Apple) */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -106,7 +106,7 @@ main .glass:nth-child(5) {
 main .glass:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
-  box-shadow: 0 14px 34px rgba(3, 10, 24, 0.28);
+  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.22);
 }
 
 html.light .glass {
@@ -118,7 +118,7 @@ html.light main .glass:hover {
 }
 
 .glass-inner {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 82, 255, 0.07);
   border: 1px solid var(--border);
   transition:
     transform 0.2s var(--ease-spring),
@@ -148,13 +148,13 @@ button:active:not(:disabled) {
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 4px 14px rgba(0, 82, 255, 0.18);
+  box-shadow: 0 4px 16px rgba(0, 82, 255, 0.32);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(0, 82, 255, 0.26);
+  box-shadow: 0 8px 24px rgba(0, 82, 255, 0.42);
 }
 
 .btn-primary:active:not(:disabled) {
