@@ -63,29 +63,29 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
   },
 }
 
-const LLAMA_COINS: Record<string, { display: string; id: string }> = {
-  BTC: { display: 'BTC', id: 'coingecko:bitcoin' },
-  BITCOIN: { display: 'BTC', id: 'coingecko:bitcoin' },
-  ETH: { display: 'ETH', id: 'coingecko:ethereum' },
-  ETHEREUM: { display: 'ETH', id: 'coingecko:ethereum' },
-  BASE: { display: 'ETH', id: 'coingecko:ethereum' },
-  SOL: { display: 'SOL', id: 'coingecko:solana' },
-  SOLANA: { display: 'SOL', id: 'coingecko:solana' },
-  HYPE: { display: 'HYPE', id: 'coingecko:hyperliquid' },
-  HYPERLIQUID: { display: 'HYPE', id: 'coingecko:hyperliquid' },
-  PAXG: { display: 'PAXG', id: 'coingecko:pax-gold' },
-  GOLD: { display: 'PAXG', id: 'coingecko:pax-gold' },
-  XAUT: { display: 'XAUT', id: 'coingecko:tether-gold' },
-  ONDO: { display: 'ONDO', id: 'coingecko:ondo-finance' },
-  LINK: { display: 'LINK', id: 'coingecko:chainlink' },
-  CHAINLINK: { display: 'LINK', id: 'coingecko:chainlink' },
+const SUPPORTED_SYMBOLS: Record<string, string> = {
+  BTC: 'BTC',
+  BITCOIN: 'BTC',
+  ETH: 'ETH',
+  ETHEREUM: 'ETH',
+  BASE: 'ETH',
+  SOL: 'SOL',
+  SOLANA: 'SOL',
+  HYPE: 'HYPE',
+  HYPERLIQUID: 'HYPE',
+  PAXG: 'PAXG',
+  GOLD: 'PAXG',
+  XAUT: 'XAUT',
+  ONDO: 'ONDO',
+  LINK: 'LINK',
+  CHAINLINK: 'LINK',
 }
 
 const proofCache = new Map<string, SettlementProof>()
 
-function parseMarketAsset(question: string): { display: string; llamaId: string; targetFormatted: string } | null {
+function parseMarketAsset(question: string): { display: string; targetFormatted: string } | null {
   const upper = question.toUpperCase()
-  const key = Object.keys(LLAMA_COINS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  const key = Object.keys(SUPPORTED_SYMBOLS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
   if (!key) return null
 
   const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
@@ -101,8 +101,7 @@ function parseMarketAsset(question: string): { display: string; llamaId: string;
   })}`
 
   return {
-    display: LLAMA_COINS[key].display,
-    llamaId: LLAMA_COINS[key].id,
+    display: SUPPORTED_SYMBOLS[key],
     targetFormatted,
   }
 }
@@ -153,45 +152,30 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
 
     let cancelled = false
 
-    async function loadProof() {
-      try {
-        // 1. Tenta o preço histórico exato no fechamento
-        const histRes = await fetch(`https://llama.fi{data.closeTime}/${parsed!.llamaId}`)
-        const histJson = histRes.ok
-          ? ((await histRes.json()) as { coins?: Record<string, { price?: number }> })
-          : null
-        let price = histJson?.coins?.[parsed!.llamaId]?.price
-
-        // 2. Plano B: se o histórico ainda não existir, busca a cotação de fechamento atual
-        if (typeof price !== 'number' || price <= 0) {
-          const currRes = await fetch(`https://llama.fi{parsed!.llamaId}`)
-          const currJson = currRes.ok
-            ? ((await currRes.json()) as { coins?: Record<string, { price?: number }> })
-            : null
-          price = currJson?.coins?.[parsed!.llamaId]?.price
-        }
-
-        if (!cancelled && typeof price === 'number' && price > 0) {
+    fetch(`/api/settlement-price?symbol=${parsed.display}&timestamp=${data.closeTime}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { price?: number; source?: string } | null) => {
+        if (cancelled) return
+        const price = json?.price
+        if (typeof price === 'number' && price > 0) {
           const settledPrice = `$${price.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: price < 1 ? 4 : 2,
           })}`
           const generated: SettlementProof = {
-            symbol: parsed!.display,
+            symbol: parsed.display,
             settledPrice,
-            targetPrice: parsed!.targetFormatted,
-            source: 'DeFiLlama',
+            targetPrice: parsed.targetFormatted,
+            source: json?.source || 'DeFiLlama',
             settledAt: formatUtcCloseTime(data.closeTime),
           }
           proofCache.set(cacheKey, generated)
           setDynamicProof(generated)
         }
-      } catch {
+      })
+      .catch(() => {
         /* mantém fallback on-chain */
-      }
-    }
-
-    void loadProof()
+      })
 
     return () => {
       cancelled = true
