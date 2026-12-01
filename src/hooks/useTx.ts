@@ -1,9 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+import { toHex } from 'viem'
 import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { ARC_CHAIN, ARC_CHAIN_ID, parseTxError } from '@/lib/market'
 
 type WriteArgs = Parameters<ReturnType<typeof useWriteContract>['writeContractAsync']>
+
+// Base Builder Code (ERC-8021 attribution suffix) for bc_o4z9nuor
+const BUILDER_CODE = 'bc_o4z9nuor'
+const BUILDER_CODE_HEX = toHex(BUILDER_CODE).slice(2)
+const BUILDER_CODE_LEN = (BUILDER_CODE.length).toString(16).padStart(2, '0')
+const ERC8021_SUFFIX = `0x${BUILDER_CODE_HEX}${BUILDER_CODE_LEN}0080218021802180218021802180218021` as `0x${string}`
 
 /**
  * One contract write with real wallet + receipt states.
@@ -53,6 +60,7 @@ export function useTx(onConfirmed?: () => void) {
       await writeContractAsync({
         ...args,
         chainId: ARC_CHAIN_ID,
+        dataSuffix: ERC8021_SUFFIX,
       } as WriteArgs)
     } catch (error) {
       console.error('[useTx] send failed:', error)
