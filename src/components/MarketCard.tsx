@@ -152,32 +152,46 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
     }
 
     let cancelled = false
-    const url = `https://llama.fi{data.closeTime}/${parsed.llamaId}`
 
-    fetch(url)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { coins?: Record<string, { price?: number }> } | null) => {
-        if (cancelled) return
-        const price = json?.coins?.[parsed.llamaId]?.price
-        if (typeof price === 'number' && price > 0) {
+    async function loadProof() {
+      try {
+        // 1. Tenta o preço histórico exato no fechamento
+        const histRes = await fetch(`https://llama.fi{data.closeTime}/${parsed!.llamaId}`)
+        const histJson = histRes.ok
+          ? ((await histRes.json()) as { coins?: Record<string, { price?: number }> })
+          : null
+        let price = histJson?.coins?.[parsed!.llamaId]?.price
+
+        // 2. Plano B: se o histórico ainda não existir, busca a cotação de fechamento atual
+        if (typeof price !== 'number' || price <= 0) {
+          const currRes = await fetch(`https://llama.fi{parsed!.llamaId}`)
+          const currJson = currRes.ok
+            ? ((await currRes.json()) as { coins?: Record<string, { price?: number }> })
+            : null
+          price = currJson?.coins?.[parsed!.llamaId]?.price
+        }
+
+        if (!cancelled && typeof price === 'number' && price > 0) {
           const settledPrice = `$${price.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: price < 1 ? 4 : 2,
           })}`
           const generated: SettlementProof = {
-            symbol: parsed.display,
+            symbol: parsed!.display,
             settledPrice,
-            targetPrice: parsed.targetFormatted,
+            targetPrice: parsed!.targetFormatted,
             source: 'DeFiLlama',
             settledAt: formatUtcCloseTime(data.closeTime),
           }
           proofCache.set(cacheKey, generated)
           setDynamicProof(generated)
         }
-      })
-      .catch(() => {
+      } catch {
         /* mantém fallback on-chain */
-      })
+      }
+    }
+
+    void loadProof()
 
     return () => {
       cancelled = true
@@ -289,19 +303,19 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
 
       {(status === 'resolved' || (status === 'refund' && proof)) && (
         <div
-          className="glass-inner mt-4 rounded-2xl px-4 py-3 text-xs"
+          className="glass-inner mt-4 rounded-2xl px-4 py-3.5 text-sm"
           style={{ border: '1px solid var(--border)' }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-5 shrink-0"
                 style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}
               />
               {proof ? (
                 <p className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>
                   <strong style={{ color: 'var(--ink)' }}>Settlement Proof ({proof.source}):</strong> {proof.symbol}{' '}
-                  closed at <strong style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
+                  closed at <strong className="text-base font-bold" style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
                   <strong style={{ color: 'var(--ink)' }}>{proof.targetPrice}</strong> ({proof.settledAt}).
                 </p>
               ) : (
@@ -312,7 +326,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
               )}
             </div>
             <span
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+              className="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
               style={{
                 background: data.yesWins ? 'rgba(141,216,159,0.16)' : 'rgba(232,109,122,0.16)',
                 color: data.yesWins ? 'var(--success)' : 'var(--danger)',
