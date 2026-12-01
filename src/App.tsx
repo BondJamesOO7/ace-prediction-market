@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { Loader2, Search, TriangleAlert, X } from 'lucide-react'
 import { AceLogo } from './components/AceLogo'
@@ -61,6 +61,28 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
+  const lastDailyRefreshDay = useRef<string>('')
+
+  useEffect(() => {
+    const d = new Date(now * 1000)
+    const utcHour = d.getUTCHours()
+    const utcMinute = d.getUTCMinutes()
+    const utcDayKey = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`
+
+    // 1. Atualização diária garantida às 00:05 UTC (21:05 horário de Brasília)
+    if (utcHour === 0 && utcMinute >= 5 && lastDailyRefreshDay.current !== utcDayKey) {
+      lastDailyRefreshDay.current = utcDayKey
+      refetchAll()
+      return
+    }
+
+    // 2. Enquanto houver mercado aguardando resultado na janela 00:00-00:15 UTC (21:00-21:15 BRT),
+    // atualiza a cada 15 segundos até o resultado aparecer na tela
+    const hasAwaiting = markets.some((m) => getStatus(m, now) === 'awaiting')
+    if (hasAwaiting && utcHour === 0 && utcMinute <= 15 && now % 15 === 0) {
+      refetchAll()
+    }
+  }, [now, markets, refetchAll])
 
   function matchesFilter(m: MarketView, targetFilter: Filter) {
     const status = getStatus(m, now)
