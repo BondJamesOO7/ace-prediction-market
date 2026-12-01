@@ -41,8 +41,10 @@ function parseQuestion(question: string): { symbol: string; target: number; isAb
   if (!symbol) return null
 
   const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
-  if (!priceMatch) return null
-  const target = Number(priceMatch[1].replace(/,/g, ''))
+  const rawPrice = priceMatch?.at(1)
+  if (!rawPrice) return null
+
+  const target = Number(rawPrice.replace(/,/g, ''))
   if (!Number.isFinite(target) || target <= 0) return null
 
   const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
@@ -72,9 +74,10 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
       const url = buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${asset.kraken}`)
       const res = await fetch(url)
       if (res.ok) {
-        const json = (await res.json()) as { result?: Record<string, { c?: [string, string] }> }
-        const entry = json.result ? Object.values(json.result)[0] : undefined
-        const price = Number(entry?.c?.[0])
+        const json = (await res.json()) as { result?: Record<string, { c?: string[] }> }
+        const entry = json.result ? Object.values(json.result).at(0) : undefined
+        const rawClose = entry?.c?.at(0)
+        const price = Number(rawClose)
         if (Number.isFinite(price) && price > 0) return { price, source: 'Kraken' }
       }
     } catch { /* next */ }
@@ -108,7 +111,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
         const json = (await res.json()) as {
           chart?: { result?: Array<{ meta?: { regularMarketPrice?: number } }> }
         }
-        const price = json.chart?.result?.[0]?.meta?.regularMarketPrice
+        const price = json.chart?.result?.at(0)?.meta?.regularMarketPrice
         if (typeof price === 'number' && price > 0) return { price, source: 'Yahoo Finance (NASDAQ)' }
       }
     } catch { /* next */ }
@@ -116,7 +119,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
   return null
 }
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const cronSecret = process.env.CRON_SECRET
@@ -204,7 +206,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           args: [BigInt(id), yesWins],
         })
 
-        // Aguarda a confirmação na Base antes de passar para o próximo mercado (evita conflito de nonce)
         await publicClient.waitForTransactionReceipt({ hash })
 
         results.push({
@@ -220,13 +221,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           proofMessage: `${parsed.symbol} settled at $${quote.price.toLocaleString('en-US', { maximumFractionDigits: 2 })} (${comparison} target $${parsed.target.toLocaleString('en-US')}) via ${quote.source} → ${outcomeLabel} wins.`,
         })
       } catch (txErr) {
+        const firstLine = txErr instanceof Error ? txErr.message.split('\n').at(0) : String(txErr)
         results.push({
           id,
           status: 'reverted',
           question: m.question,
           totalYes: m.totalYes.toString(),
           totalNo: m.totalNo.toString(),
-          reason: txErr instanceof Error ? txErr.message.split('\n')[0] : String(txErr),
+          reason: firstLine,
         })
       }
     }
