@@ -8,7 +8,7 @@ const MARKET_ABI = parseAbi([
   'function marketCount() view returns (uint256)',
   'function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins))',
   'function isRefundable(uint256 id) view returns (bool)',
-  'function resolveMarket(uint256 id, bool yesWins)',
+  'function resolve(uint256 id, bool yesWins)',
 ])
 
 const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string; yahoo?: string }> = {
@@ -140,9 +140,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
         : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215') as Address
 
-    const publicClient = createPublicClient({ chain, transport: http() })
+    const rpcUrl = process.env.BASE_RPC_URL?.trim() || undefined
+    const publicClient = createPublicClient({ chain, transport: http(rpcUrl) })
     const account = privateKeyToAccount(pk)
-    const walletClient = createWalletClient({ account, chain, transport: http() })
+    const walletClient = createWalletClient({ account, chain, transport: http(rpcUrl) })
 
     const [contractOwner, totalBig] = await Promise.all([
       publicClient.readContract({
@@ -199,9 +200,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const hash = await walletClient.writeContract({
           address: marketAddress,
           abi: MARKET_ABI,
-          functionName: 'resolveMarket',
+          functionName: 'resolve',
           args: [BigInt(id), yesWins],
         })
+
+        // Aguarda a confirmação na Base antes de passar para o próximo mercado (evita conflito de nonce)
+        await publicClient.waitForTransactionReceipt({ hash })
 
         results.push({
           id,
