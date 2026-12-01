@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
@@ -62,6 +63,61 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
   },
 }
 
+const LLAMA_COINS: Record<string, { display: string; id: string }> = {
+  BTC: { display: 'BTC', id: 'coingecko:bitcoin' },
+  BITCOIN: { display: 'BTC', id: 'coingecko:bitcoin' },
+  ETH: { display: 'ETH', id: 'coingecko:ethereum' },
+  ETHEREUM: { display: 'ETH', id: 'coingecko:ethereum' },
+  BASE: { display: 'ETH', id: 'coingecko:ethereum' },
+  SOL: { display: 'SOL', id: 'coingecko:solana' },
+  SOLANA: { display: 'SOL', id: 'coingecko:solana' },
+  HYPE: { display: 'HYPE', id: 'coingecko:hyperliquid' },
+  HYPERLIQUID: { display: 'HYPE', id: 'coingecko:hyperliquid' },
+  PAXG: { display: 'PAXG', id: 'coingecko:pax-gold' },
+  GOLD: { display: 'PAXG', id: 'coingecko:pax-gold' },
+  XAUT: { display: 'XAUT', id: 'coingecko:tether-gold' },
+  ONDO: { display: 'ONDO', id: 'coingecko:ondo-finance' },
+  LINK: { display: 'LINK', id: 'coingecko:chainlink' },
+  CHAINLINK: { display: 'LINK', id: 'coingecko:chainlink' },
+}
+
+const proofCache = new Map<string, SettlementProof>()
+
+function parseMarketAsset(question: string): { display: string; llamaId: string; targetFormatted: string } | null {
+  const upper = question.toUpperCase()
+  const key = Object.keys(LLAMA_COINS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  if (!key) return null
+
+  const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
+  const rawPrice = priceMatch?.at(1)
+  if (!rawPrice) return null
+
+  const targetNum = Number(rawPrice.replace(/,/g, ''))
+  if (!Number.isFinite(targetNum) || targetNum <= 0) return null
+
+  const targetFormatted = `$${targetNum.toLocaleString('en-US', {
+    minimumFractionDigits: targetNum < 10 ? 2 : 0,
+    maximumFractionDigits: 4,
+  })}`
+
+  return {
+    display: LLAMA_COINS[key].display,
+    llamaId: LLAMA_COINS[key].id,
+    targetFormatted,
+  }
+}
+
+function formatUtcCloseTime(unixSeconds: number): string {
+  const d = new Date(unixSeconds * 1000)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const month = months[d.getUTCMonth()]
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  const year = d.getUTCFullYear()
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  return `${month} ${day}, ${year} ${hh}:${mm} UTC`
+}
+
 const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   open: { label: 'Open', color: 'var(--success)' },
   awaiting: { label: 'Waiting for result', color: 'var(--accent)' },
@@ -77,8 +133,56 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const pool = data.totalYes + data.totalNo
   const deadline = data.closeTime + RESOLUTION_WINDOW_SECONDS
   const displayNumber = data.id + 1
-  const proof = SETTLEMENT_PROOFS[displayNumber]
 
+  const staticProof = SETTLEMENT_PROOFS[displayNumber]
+  const [dynamicProof, setDynamicProof] = useState<SettlementProof | null>(null)
+  const proof = staticProof ?? dynamicProof
+
+  useEffect(() => {
+    if (staticProof || (status !== 'resolved' && status !== 'refund')) return
+
+    const parsed = parseMarketAsset(data.question)
+    if (!parsed) return
+
+    const cacheKey = `${data.id}-${data.closeTime}`
+    const cached = proofCache.get(cacheKey)
+    if (cached) {
+      setDynamicProof(cached)
+      return
+    }
+
+    let cancelled = false
+    const url = `https://llama.fi{data.closeTime}/${parsed.llamaId}`
+
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { coins?: Record<string, { price?: number }> } | null) => {
+        if (cancelled) return
+        const price = json?.coins?.[parsed.llamaId]?.price
+        if (typeof price === 'number' && price > 0) {
+          const settledPrice = `$${price.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: price < 1 ? 4 : 2,
+          })}`
+          const generated: SettlementProof = {
+            symbol: parsed.display,
+            settledPrice,
+            targetPrice: parsed.targetFormatted,
+            source: 'DeFiLlama',
+            settledAt: formatUtcCloseTime(data.closeTime),
+          }
+          proofCache.set(cacheKey, generated)
+          setDynamicProof(generated)
+        }
+      })
+      .catch(() => {
+        /* mantém fallback on-chain */
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [data.id, data.question, data.closeTime, status, staticProof])
   const me = address?.toLowerCase()
   const canResolve =
     status === 'awaiting' && !!me && (me === data.creator.toLowerCase() || me === owner?.toLowerCase())
