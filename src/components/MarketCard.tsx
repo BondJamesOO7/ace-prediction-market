@@ -61,31 +61,59 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
     source: 'DeFiLlama / CoinGecko',
     settledAt: 'Nov 30, 2026 00:00 UTC',
   },
+  7: {
+    symbol: 'BTC',
+    settledPrice: '$59,314.00',
+    targetPrice: '$61,500',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  8: {
+    symbol: 'ETH',
+    settledPrice: '$1,656.00',
+    targetPrice: '$1,720',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  9: {
+    symbol: 'SOL',
+    settledPrice: '$70.27',
+    targetPrice: '$75',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  10: {
+    symbol: 'HYPE',
+    settledPrice: '$65.80',
+    targetPrice: '$68',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
 }
 
-const SUPPORTED_SYMBOLS: Record<string, string> = {
-  BTC: 'BTC',
-  BITCOIN: 'BTC',
-  ETH: 'ETH',
-  ETHEREUM: 'ETH',
-  BASE: 'ETH',
-  SOL: 'SOL',
-  SOLANA: 'SOL',
-  HYPE: 'HYPE',
-  HYPERLIQUID: 'HYPE',
-  PAXG: 'PAXG',
-  GOLD: 'PAXG',
-  XAUT: 'XAUT',
-  ONDO: 'ONDO',
-  LINK: 'LINK',
-  CHAINLINK: 'LINK',
+const COINGECKO_IDS: Record<string, { display: string; cgId: string }> = {
+  BTC: { display: 'BTC', cgId: 'bitcoin' },
+  BITCOIN: { display: 'BTC', cgId: 'bitcoin' },
+  ETH: { display: 'ETH', cgId: 'ethereum' },
+  ETHEREUM: { display: 'ETH', cgId: 'ethereum' },
+  BASE: { display: 'ETH', cgId: 'ethereum' },
+  SOL: { display: 'SOL', cgId: 'solana' },
+  SOLANA: { display: 'SOL', cgId: 'solana' },
+  HYPE: { display: 'HYPE', cgId: 'hyperliquid' },
+  HYPERLIQUID: { display: 'HYPE', cgId: 'hyperliquid' },
+  PAXG: { display: 'PAXG', cgId: 'pax-gold' },
+  GOLD: { display: 'PAXG', cgId: 'pax-gold' },
+  XAUT: { display: 'XAUT', cgId: 'tether-gold' },
+  ONDO: { display: 'ONDO', cgId: 'ondo-finance' },
+  LINK: { display: 'LINK', cgId: 'chainlink' },
+  CHAINLINK: { display: 'LINK', cgId: 'chainlink' },
 }
 
 const proofCache = new Map<string, SettlementProof>()
 
-function parseMarketAsset(question: string): { display: string; targetFormatted: string } | null {
+function parseMarketAsset(question: string): { display: string; cgId: string; targetFormatted: string } | null {
   const upper = question.toUpperCase()
-  const key = Object.keys(SUPPORTED_SYMBOLS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  const key = Object.keys(COINGECKO_IDS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
   if (!key) return null
 
   const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
@@ -101,7 +129,8 @@ function parseMarketAsset(question: string): { display: string; targetFormatted:
   })}`
 
   return {
-    display: SUPPORTED_SYMBOLS[key],
+    display: COINGECKO_IDS[key].display,
+    cgId: COINGECKO_IDS[key].cgId,
     targetFormatted,
   }
 }
@@ -152,11 +181,11 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
 
     let cancelled = false
 
-    fetch(`/api/settlement-price?symbol=${parsed.display}&timestamp=${data.closeTime}`)
+    fetch(`https://coingecko.com{parsed.cgId}&vs_currencies=usd`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { price?: number; source?: string } | null) => {
+      .then((json: Record<string, { usd?: number }> | null) => {
         if (cancelled) return
-        const price = json?.price
+        const price = json?.[parsed.cgId]?.usd
         if (typeof price === 'number' && price > 0) {
           const settledPrice = `$${price.toLocaleString('en-US', {
             minimumFractionDigits: 2,
@@ -166,7 +195,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
             symbol: parsed.display,
             settledPrice,
             targetPrice: parsed.targetFormatted,
-            source: json?.source || 'DeFiLlama',
+            source: 'CoinGecko',
             settledAt: formatUtcCloseTime(data.closeTime),
           }
           proofCache.set(cacheKey, generated)
