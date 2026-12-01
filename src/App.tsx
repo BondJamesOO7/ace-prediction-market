@@ -1,130 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { ConnectKitButton } from 'connectkit'
-import { Loader2, Search, TriangleAlert, X } from 'lucide-react'
-import { AceLogo } from './components/AceLogo'
-import { BetSheet } from './components/BetSheet'
-import { CreateSheet } from './components/CreateSheet'
-import { Footer } from './components/Footer'
-import { HowItWorksModal } from './components/HowItWorksModal'
-import { LanguageSelector } from './components/LanguageSelector'
-import { LiveMarketData } from './components/LiveMarketData'
-import { MarketCard } from './components/MarketCard'
-import { RoadmapModal } from './components/RoadmapModal'
-import { ThemeToggle } from './components/ThemeToggle'
-import { WalletPanel } from './components/WalletPanel'
-import { useMarkets } from './hooks/useMarkets'
-import { useNow } from './hooks/useNow'
-import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } from './lib/market'
-
-type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
-type Category = 'all' | 'crypto' | 'rwa' | 'economy' | 'sports' | 'politics'
-
-const CATEGORIES: { id: Category; label: string }[] = [
-  { id: 'all', label: 'All Topics' },
-  { id: 'crypto', label: 'Crypto' },
-  { id: 'rwa', label: 'RWA' },
-  { id: 'economy', label: 'Economy' },
-  { id: 'sports', label: 'Sports' },
-  { id: 'politics', label: 'Politics' },
-]
-
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'open', label: 'Open' },
-  { id: 'pending', label: 'Needs result' },
-  { id: 'settled', label: 'Settled' },
-  { id: 'mine', label: 'My bets' },
-]
-
-function getMarketText(market: MarketView): string {
-  const record = market as unknown as Record<string, unknown>
-  for (const key of ['question', 'title', 'prompt', 'description', 'name']) {
-    if (typeof record[key] === 'string') return record[key]
-  }
-  return ''
-}
-
-function detectCategory(text: string): Exclude<Category, 'all'> {
-  const q = text.toLowerCase()
-  if (/\b(paxg|xaut|gold|ondo|link|chainlink|rwa|treasur|tokenized|buidl)\b/.test(q)) return 'rwa'
-  if (/\b(fed|cpi|inflation|gdp|rate|nasdaq|s&p|nvda|aapl|tsla|mstr|coin|stock|economy)\b/.test(q)) return 'economy'
-  if (/\b(fifa|world cup|champions|premier|brasileir|nba|nfl|ufc|f1|match|goal|fc|united|madrid|barcelona)\b/.test(q)) return 'sports'
-  if (/\b(election|president|senate|congress|vote|trump|politic|minister|governor)\b/.test(q)) return 'politics'
-  return 'crypto'
-}
-
-export default function App() {
-  const now = useNow()
-  const { markets, total, owner, isLoading, isError, refetchAll } = useMarkets()
-  const [category, setCategory] = useState<Category>('all')
-  const [filter, setFilter] = useState<Filter>('all')
-  const [search, setSearch] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
-  const lastDailyRefreshDay = useRef<string>('')
-
-  useEffect(() => {
-    const d = new Date(now * 1000)
-    const utcHour = d.getUTCHours()
-    const utcMinute = d.getUTCMinutes()
-    const utcDayKey = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`
-
-    // 1. Atualização diária garantida às 00:05 UTC (21:05 horário de Brasília)
-    if (utcHour === 0 && utcMinute >= 5 && lastDailyRefreshDay.current !== utcDayKey) {
-      lastDailyRefreshDay.current = utcDayKey
-      refetchAll()
-      return
-    }
-
-    // 2. Enquanto houver mercado aguardando resultado na janela 00:00-00:15 UTC (21:00-21:15 BRT),
-    // atualiza a cada 15 segundos até o resultado aparecer na tela
-    const hasAwaiting = markets.some((m) => getStatus(m, now) === 'awaiting')
-    if (hasAwaiting && utcHour === 0 && utcMinute <= 15 && now % 15 === 0) {
-      refetchAll()
-    }
-  }, [now, markets, refetchAll])
-
-  function matchesFilter(m: MarketView, targetFilter: Filter) {
-    const status = getStatus(m, now)
-    if (targetFilter === 'open') return status === 'open'
-    if (targetFilter === 'pending') return status === 'awaiting'
-    if (targetFilter === 'settled') return status === 'resolved' || status === 'refund'
-    if (targetFilter === 'mine') return m.yesStake > 0n || m.noStake > 0n
-    return true
-  }
-
-  const query = search.trim().toLowerCase()
-  const searchedMarkets = query ? markets.filter((m) => getMarketText(m).toLowerCase().includes(query)) : markets
-
-  const categoryCounts: Record<Category, number> = {
-    all: searchedMarkets.length,
-    crypto: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'crypto').length,
-    rwa: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'rwa').length,
-    economy: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'economy').length,
-    sports: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'sports').length,
-    politics: searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === 'politics').length,
-  }
-
-  const categoryMarkets =
-    category === 'all' ? searchedMarkets : searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === category)
-
-  const visible = categoryMarkets.filter((m) => matchesFilter(m, filter))
-
-  const counts: Record<Filter, number> = {
-    all: categoryMarkets.length,
-    open: categoryMarkets.filter((m) => matchesFilter(m, 'open')).length,
-    pending: categoryMarkets.filter((m) => matchesFilter(m, 'pending')).length,
-    settled: categoryMarkets.filter((m) => matchesFilter(m, 'settled')).length,
-    mine: categoryMarkets.filter((m) => matchesFilter(m, 'mine')).length,
-  }
-
-  return (
-    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+      <header className="mb-8 flex flex-col items-center justify-center gap-4 text-center">
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:text-left">
           <AceLogo className="size-14 shrink-0" />
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
               <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
               {IS_TESTNET && (
                 <span
@@ -144,7 +22,7 @@ export default function App() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <RoadmapModal />
           <HowItWorksModal />
           <ThemeToggle />
@@ -152,7 +30,7 @@ export default function App() {
           <ConnectKitButton />
         </div>
       </header>
-      <LiveMarketData />
+
 
       {!MARKET_ADDRESS && (
         <div className="glass mb-6 flex items-start gap-3 rounded-2xl p-4 text-sm" style={{ borderColor: 'var(--danger)' }}>
