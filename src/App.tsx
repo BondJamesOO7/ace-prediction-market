@@ -118,8 +118,16 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-8 flex flex-col items-center justify-center gap-4 text-center">
-        <div className="flex flex-col items-center gap-3 sm:flex-row sm:text-left">
-          <AceLogo className="size-14 shrink-0" />
+        <div className="flex flex-col items-center gap-3.5 sm:flex-row sm:text-left">
+          <div
+            className="flex size-16 shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-md sm:size-[72px]"
+            style={{
+              background: 'linear-gradient(145deg, #071947 0%, #03091a 100%)',
+              border: '1.5px solid rgba(0, 82, 255, 0.45)',
+            }}
+          >
+            <AceLogo className="size-full" />
+          </div>
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
               <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
