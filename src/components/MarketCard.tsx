@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
+import { Activity, CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
@@ -138,8 +138,17 @@ const COINGECKO_IDS: Record<string, { display: string; cgId: string }> = {
 }
 
 const proofCache = new Map<string, SettlementProof>()
+const liveSpotCache = new Map<string, { price: number; fetchedAt: number }>()
 
-function parseMarketAsset(question: string): { display: string; cgId: string; targetFormatted: string } | null {
+interface ParsedMarketAsset {
+  display: string
+  cgId: string
+  targetNum: number
+  targetFormatted: string
+  isAbove: boolean
+}
+
+function parseMarketAsset(question: string): ParsedMarketAsset | null {
   const upper = question.toUpperCase()
   const key = Object.keys(COINGECKO_IDS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
   if (!key) return null
@@ -156,10 +165,14 @@ function parseMarketAsset(question: string): { display: string; cgId: string; ta
     maximumFractionDigits: 4,
   })}`
 
+  const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
+
   return {
     display: COINGECKO_IDS[key].display,
     cgId: COINGECKO_IDS[key].cgId,
+    targetNum,
     targetFormatted,
+    isAbove: !isBelow,
   }
 }
 
@@ -190,15 +203,41 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const deadline = data.closeTime + RESOLUTION_WINDOW_SECONDS
   const displayNumber = data.id + 1
 
+  const parsedAsset = parseMarketAsset(data.question)
   const staticProof = SETTLEMENT_PROOFS[displayNumber]
   const [dynamicProof, setDynamicProof] = useState<SettlementProof | null>(null)
+  const [liveSpot, setLiveSpot] = useState<number | null>(null)
   const proof = staticProof ?? dynamicProof
 
   useEffect(() => {
-    if (staticProof || (status !== 'resolved' && status !== 'refund')) return
+    if (!parsedAsset || status !== 'open') return
 
-    const parsed = parseMarketAsset(data.question)
-    if (!parsed) return
+    const cached = liveSpotCache.get(parsedAsset.cgId)
+    if (cached && Date.now() - cached.fetchedAt < 30_000) {
+      setLiveSpot(cached.price)
+      return
+    }
+
+    let cancelled = false
+    fetch(`https://coingecko.com{parsedAsset.cgId}&vs_currencies=usd`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: Record<string, { usd?: number }> | null) => {
+        if (cancelled) return
+        const price = json?.[parsedAsset.cgId]?.usd
+        if (typeof price === 'number' && price > 0) {
+          liveSpotCache.set(parsedAsset.cgId, { price, fetchedAt: Date.now() })
+          setLiveSpot(price)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [parsedAsset?.cgId, status])
+
+  useEffect(() => {
+    if (staticProof || (status !== 'resolved' && status !== 'refund') || !parsedAsset) return
 
     const cacheKey = `${data.id}-${data.closeTime}`
     const cached = proofCache.get(cacheKey)
@@ -209,20 +248,20 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
 
     let cancelled = false
 
-    fetch(`https://coingecko.com{parsed.cgId}&vs_currencies=usd`)
+    fetch(`https://coingecko.com{parsedAsset.cgId}&vs_currencies=usd`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json: Record<string, { usd?: number }> | null) => {
         if (cancelled) return
-        const price = json?.[parsed.cgId]?.usd
+        const price = json?.[parsedAsset.cgId]?.usd
         if (typeof price === 'number' && price > 0) {
           const settledPrice = `$${price.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: price < 1 ? 4 : 2,
           })}`
           const generated: SettlementProof = {
-            symbol: parsed.display,
+            symbol: parsedAsset.display,
             settledPrice,
-            targetPrice: parsed.targetFormatted,
+            targetPrice: parsedAsset.targetFormatted,
             source: 'CoinGecko',
             settledAt: formatUtcCloseTime(data.closeTime),
           }
@@ -230,14 +269,12 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
           setDynamicProof(generated)
         }
       })
-      .catch(() => {
-        /* mantém fallback on-chain */
-      })
+      .catch(() => {})
 
     return () => {
       cancelled = true
     }
-  }, [data.id, data.question, data.closeTime, status, staticProof])
+  }, [data.id, data.closeTime, status, staticProof, parsedAsset])
   const me = address?.toLowerCase()
   const canResolve =
     status === 'awaiting' && !!me && (me === data.creator.toLowerCase() || me === owner?.toLowerCase())
@@ -271,7 +308,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   }
 
   const odds = pct === null ? '50% YES / 50% NO' : `${Math.round(yes)}% YES / ${Math.round(100 - yes)}% NO`
-  const shareText = `"${data.question}"\n\nCurrent odds: ${odds} • Pool: ${formatUsdc(pool)} USDC\n\nBet on Base Prediction Market:`
+  const shareText = `"${data.question}"\n\nCurrent odds: ${odds} • Pool: ${formatUsdc(pool)} USDC\n\nBet on Ace Prediction Market:`
   const appUrl = typeof window !== 'undefined' ? window.location.origin : ''
   const xIntentBase = ['https://x.com', 'intent', 'tweet'].join('/')
   const shareUrl = `${xIntentBase}?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(appUrl)}`
@@ -280,6 +317,48 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
+
+  // Cálculo em tempo real da distância entre o preço ao vivo e o alvo
+  let targetDistanceInfo: {
+    spotFormatted: string
+    diffPctFormatted: string
+    yesCurrentlyWinning: boolean
+    barPercent: number
+    statusText: string
+  } | null = null
+
+  if (status === 'open' && parsedAsset && liveSpot !== null) {
+    const { targetNum, isAbove } = parsedAsset
+    const rawDiffPct = ((liveSpot - targetNum) / targetNum) * 100
+    const absDiff = Math.abs(rawDiffPct).toFixed(2)
+    const yesCurrentlyWinning = isAbove ? liveSpot > targetNum : liveSpot < targetNum
+    const spotFormatted = `$${liveSpot.toLocaleString('en-US', {
+      minimumFractionDigits: liveSpot < 10 ? 2 : 0,
+      maximumFractionDigits: liveSpot < 1 ? 4 : 2,
+    })}`
+
+    const clampedShift = Math.max(-45, Math.min(45, rawDiffPct * 6))
+    const barPercent = isAbove ? 50 + clampedShift : 50 - clampedShift
+
+    let statusText = ''
+    if (yesCurrentlyWinning) {
+      statusText = isAbove
+        ? `Above target by +${absDiff}% · YES winning`
+        : `Below target by -${absDiff}% · YES winning`
+    } else {
+      statusText = isAbove
+        ? `Needs +${absDiff}% to reach target`
+        : `Needs -${absDiff}% to drop below target`
+    }
+
+    targetDistanceInfo = {
+      spotFormatted,
+      diffPctFormatted: `${rawDiffPct >= 0 ? '+' : ''}${rawDiffPct.toFixed(2)}%`,
+      yesCurrentlyWinning,
+      barPercent,
+      statusText,
+    }
+  }
 
   let timing = ''
   if (status === 'open') timing = `Closes in ${formatCountdown(data.closeTime - now)}`
@@ -322,6 +401,52 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
       <p className="mt-1 text-xs" style={{ color: 'var(--subtle)' }}>
         Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
       </p>
+
+      {/* Diferencial #1: Live Target Distance Bar */}
+      {targetDistanceInfo && parsedAsset && (
+        <div
+          className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--ink-2)' }}>
+              <Activity className="size-3.5" style={{ color: 'var(--accent)' }} />
+              <span>
+                {parsedAsset.display} Live:{' '}
+                <strong style={{ color: 'var(--ink)' }}>{targetDistanceInfo.spotFormatted}</strong>
+              </span>
+              <span style={{ color: 'var(--subtle)' }}>· Target {parsedAsset.targetFormatted}</span>
+            </span>
+
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+              style={{
+                background: targetDistanceInfo.yesCurrentlyWinning
+                  ? 'rgba(74, 222, 128, 0.16)'
+                  : 'rgba(245, 158, 11, 0.16)',
+                color: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b',
+              }}
+            >
+              {targetDistanceInfo.statusText}
+            </span>
+          </div>
+
+          <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${targetDistanceInfo.barPercent}%`,
+                background: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b',
+              }}
+            />
+            <div
+              title="Target threshold"
+              className="absolute bottom-0 top-0 w-0.5"
+              style={{ left: '50%', background: 'var(--ink)' }}
+            />
+          </div>
+        </div>
+      )}
       <div className="mt-4">
         <div className="mb-1.5 flex justify-between text-sm font-semibold tabular-nums">
           <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`}</span>
