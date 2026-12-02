@@ -33,116 +33,77 @@ interface SettlementProof {
 }
 
 const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
-  3: {
-    symbol: 'BTC',
-    settledPrice: '$58,833.00',
-    targetPrice: '$60,000',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Nov 30, 2026 00:00 UTC',
-  },
-  4: {
-    symbol: 'ETH',
-    settledPrice: '$1,654.82',
-    targetPrice: '$1,680',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Nov 30, 2026 00:00 UTC',
-  },
-  5: {
-    symbol: 'SOL',
-    settledPrice: '$71.34',
-    targetPrice: '$72',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Nov 30, 2026 00:00 UTC',
-  },
-  6: {
-    symbol: 'HYPE',
-    settledPrice: '$63.36',
-    targetPrice: '$65',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Nov 30, 2026 00:00 UTC',
-  },
-  7: {
-    symbol: 'BTC',
-    settledPrice: '$59,314.00',
-    targetPrice: '$61,500',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  8: {
-    symbol: 'ETH',
-    settledPrice: '$1,656.00',
-    targetPrice: '$1,720',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  9: {
-    symbol: 'SOL',
-    settledPrice: '$70.27',
-    targetPrice: '$75',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  10: {
-    symbol: 'HYPE',
-    settledPrice: '$65.80',
-    targetPrice: '$68',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  11: {
-    symbol: 'PAXG',
-    settledPrice: '$3,644.50',
-    targetPrice: '$3,680',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  12: {
-    symbol: 'ONDO',
-    settledPrice: '$0.2824',
-    targetPrice: '$0.30',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  13: {
-    symbol: 'LINK',
-    settledPrice: '$9.12',
-    targetPrice: '$9.50',
-    source: 'DeFiLlama / CoinGecko',
-    settledAt: 'Dec 01, 2026 00:00 UTC',
-  },
-  14: {
-    symbol: 'NVDA',
-    settledPrice: '$156.67',
-    targetPrice: '$150',
-    source: 'Yahoo Finance (NASDAQ)',
-    settledAt: 'Dec 01, 2026 21:00 UTC',
-  },
+  3: { symbol: 'BTC', settledPrice: '$58,833.00', targetPrice: '$60,000', source: 'DeFiLlama / CoinGecko', settledAt: 'Nov 30, 2026 00:00 UTC' },
+  4: { symbol: 'ETH', settledPrice: '$1,654.82', targetPrice: '$1,680', source: 'DeFiLlama / CoinGecko', settledAt: 'Nov 30, 2026 00:00 UTC' },
+  5: { symbol: 'SOL', settledPrice: '$71.34', targetPrice: '$72', source: 'DeFiLlama / CoinGecko', settledAt: 'Nov 30, 2026 00:00 UTC' },
+  6: { symbol: 'HYPE', settledPrice: '$63.36', targetPrice: '$65', source: 'DeFiLlama / CoinGecko', settledAt: 'Nov 30, 2026 00:00 UTC' },
+  7: { symbol: 'BTC', settledPrice: '$59,314.00', targetPrice: '$61,500', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  8: { symbol: 'ETH', settledPrice: '$1,656.00', targetPrice: '$1,720', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  9: { symbol: 'SOL', settledPrice: '$70.27', targetPrice: '$75', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  10: { symbol: 'HYPE', settledPrice: '$65.80', targetPrice: '$68', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  11: { symbol: 'PAXG', settledPrice: '$3,644.50', targetPrice: '$3,680', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  12: { symbol: 'ONDO', settledPrice: '$0.2824', targetPrice: '$0.30', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  13: { symbol: 'LINK', settledPrice: '$9.12', targetPrice: '$9.50', source: 'DeFiLlama / CoinGecko', settledAt: 'Dec 01, 2026 00:00 UTC' },
+  14: { symbol: 'NVDA', settledPrice: '$156.67', targetPrice: '$150', source: 'Yahoo Finance (NASDAQ)', settledAt: 'Dec 01, 2026 21:00 UTC' },
 }
 
-const COINGECKO_IDS: Record<string, { display: string; cgId: string }> = {
-  BTC: { display: 'BTC', cgId: 'bitcoin' },
-  BITCOIN: { display: 'BTC', cgId: 'bitcoin' },
-  ETH: { display: 'ETH', cgId: 'ethereum' },
-  ETHEREUM: { display: 'ETH', cgId: 'ethereum' },
-  BASE: { display: 'ETH', cgId: 'ethereum' },
-  SOL: { display: 'SOL', cgId: 'solana' },
-  SOLANA: { display: 'SOL', cgId: 'solana' },
-  HYPE: { display: 'HYPE', cgId: 'hyperliquid' },
-  HYPERLIQUID: { display: 'HYPE', cgId: 'hyperliquid' },
-  PAXG: { display: 'PAXG', cgId: 'pax-gold' },
-  GOLD: { display: 'PAXG', cgId: 'pax-gold' },
-  XAUT: { display: 'XAUT', cgId: 'tether-gold' },
-  ONDO: { display: 'ONDO', cgId: 'ondo-finance' },
-  LINK: { display: 'LINK', cgId: 'chainlink' },
-  CHAINLINK: { display: 'LINK', cgId: 'chainlink' },
+const ASSET_IDS: Record<string, { display: string; llamaId: string }> = {
+  BTC: { display: 'BTC', llamaId: 'coingecko:bitcoin' },
+  BITCOIN: { display: 'BTC', llamaId: 'coingecko:bitcoin' },
+  ETH: { display: 'ETH', llamaId: 'coingecko:ethereum' },
+  ETHEREUM: { display: 'ETH', llamaId: 'coingecko:ethereum' },
+  BASE: { display: 'ETH', llamaId: 'coingecko:ethereum' },
+  SOL: { display: 'SOL', llamaId: 'coingecko:solana' },
+  SOLANA: { display: 'SOL', llamaId: 'coingecko:solana' },
+  HYPE: { display: 'HYPE', llamaId: 'coingecko:hyperliquid' },
+  HYPERLIQUID: { display: 'HYPE', llamaId: 'coingecko:hyperliquid' },
+  PAXG: { display: 'PAXG', llamaId: 'coingecko:pax-gold' },
+  GOLD: { display: 'PAXG', llamaId: 'coingecko:pax-gold' },
+  XAUT: { display: 'XAUT', llamaId: 'coingecko:tether-gold' },
+  ONDO: { display: 'ONDO', llamaId: 'coingecko:ondo-finance' },
+  LINK: { display: 'LINK', llamaId: 'coingecko:chainlink' },
+  CHAINLINK: { display: 'LINK', llamaId: 'coingecko:chainlink' },
 }
+
+const ALL_LLAMA_COINS = Array.from(new Set(Object.values(ASSET_IDS).map((a) => a.llamaId))).join(',')
 
 const proofCache = new Map<string, SettlementProof>()
-const liveSpotCache = new Map<string, { price: number; fetchedAt: number }>()
+let batchSpotPrices: Record<string, number> = {}
+let batchFetchedAt = 0
+let batchInFlight: Promise<Record<string, number>> | null = null
+
+async function getSharedSpotPrices(): Promise<Record<string, number>> {
+  if (Date.now() - batchFetchedAt < 30_000 && Object.keys(batchSpotPrices).length > 0) {
+    return batchSpotPrices
+  }
+  if (batchInFlight) return batchInFlight
+
+  batchInFlight = fetch(`https://llama.fi{ALL_LLAMA_COINS}`)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((json: { coins?: Record<string, { price?: number }> } | null) => {
+      const next: Record<string, number> = {}
+      if (json?.coins) {
+        for (const [k, v] of Object.entries(json.coins)) {
+          if (typeof v?.price === 'number' && v.price > 0) next[k] = v.price
+        }
+      }
+      if (Object.keys(next).length > 0) {
+        batchSpotPrices = next
+        batchFetchedAt = Date.now()
+      }
+      return batchSpotPrices
+    })
+    .catch(() => batchSpotPrices)
+    .finally(() => {
+      batchInFlight = null
+    })
+
+  return batchInFlight
+}
 
 interface ParsedMarketAsset {
   display: string
-  cgId: string
+  llamaId: string
   targetNum: number
   targetFormatted: string
   isAbove: boolean
@@ -150,7 +111,7 @@ interface ParsedMarketAsset {
 
 function parseMarketAsset(question: string): ParsedMarketAsset | null {
   const upper = question.toUpperCase()
-  const key = Object.keys(COINGECKO_IDS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  const key = Object.keys(ASSET_IDS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
   if (!key) return null
 
   const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
@@ -168,8 +129,8 @@ function parseMarketAsset(question: string): ParsedMarketAsset | null {
   const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
 
   return {
-    display: COINGECKO_IDS[key].display,
-    cgId: COINGECKO_IDS[key].cgId,
+    display: ASSET_IDS[key].display,
+    llamaId: ASSET_IDS[key].llamaId,
     targetNum,
     targetFormatted,
     isAbove: !isBelow,
@@ -211,66 +172,45 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
 
   useEffect(() => {
     if (!parsedAsset || status !== 'open') return
-
-    const cached = liveSpotCache.get(parsedAsset.cgId)
-    if (cached && Date.now() - cached.fetchedAt < 30_000) {
-      setLiveSpot(cached.price)
-      return
-    }
-
     let cancelled = false
-    fetch(`https://coingecko.com{parsedAsset.cgId}&vs_currencies=usd`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: Record<string, { usd?: number }> | null) => {
-        if (cancelled) return
-        const price = json?.[parsedAsset.cgId]?.usd
-        if (typeof price === 'number' && price > 0) {
-          liveSpotCache.set(parsedAsset.cgId, { price, fetchedAt: Date.now() })
-          setLiveSpot(price)
-        }
-      })
-      .catch(() => {})
-
+    getSharedSpotPrices().then((prices) => {
+      if (cancelled) return
+      const p = prices[parsedAsset.llamaId]
+      if (typeof p === 'number' && p > 0) setLiveSpot(p)
+    })
     return () => {
       cancelled = true
     }
-  }, [parsedAsset?.cgId, status])
+  }, [parsedAsset?.llamaId, status])
 
   useEffect(() => {
     if (staticProof || (status !== 'resolved' && status !== 'refund') || !parsedAsset) return
-
     const cacheKey = `${data.id}-${data.closeTime}`
     const cached = proofCache.get(cacheKey)
     if (cached) {
       setDynamicProof(cached)
       return
     }
-
     let cancelled = false
-
-    fetch(`https://coingecko.com{parsedAsset.cgId}&vs_currencies=usd`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: Record<string, { usd?: number }> | null) => {
-        if (cancelled) return
-        const price = json?.[parsedAsset.cgId]?.usd
-        if (typeof price === 'number' && price > 0) {
-          const settledPrice = `$${price.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: price < 1 ? 4 : 2,
-          })}`
-          const generated: SettlementProof = {
-            symbol: parsedAsset.display,
-            settledPrice,
-            targetPrice: parsedAsset.targetFormatted,
-            source: 'CoinGecko',
-            settledAt: formatUtcCloseTime(data.closeTime),
-          }
-          proofCache.set(cacheKey, generated)
-          setDynamicProof(generated)
+    getSharedSpotPrices().then((prices) => {
+      if (cancelled) return
+      const price = prices[parsedAsset.llamaId]
+      if (typeof price === 'number' && price > 0) {
+        const settledPrice = `$${price.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: price < 1 ? 4 : 2,
+        })}`
+        const generated: SettlementProof = {
+          symbol: parsedAsset.display,
+          settledPrice,
+          targetPrice: parsedAsset.targetFormatted,
+          source: 'DeFiLlama',
+          settledAt: formatUtcCloseTime(data.closeTime),
         }
-      })
-      .catch(() => {})
-
+        proofCache.set(cacheKey, generated)
+        setDynamicProof(generated)
+      }
+    })
     return () => {
       cancelled = true
     }
@@ -318,10 +258,8 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
 
-  // Cálculo em tempo real da distância entre o preço ao vivo e o alvo
   let targetDistanceInfo: {
     spotFormatted: string
-    diffPctFormatted: string
     yesCurrentlyWinning: boolean
     barPercent: number
     statusText: string
@@ -340,24 +278,15 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
     const clampedShift = Math.max(-45, Math.min(45, rawDiffPct * 6))
     const barPercent = isAbove ? 50 + clampedShift : 50 - clampedShift
 
-    let statusText = ''
-    if (yesCurrentlyWinning) {
-      statusText = isAbove
+    const statusText = yesCurrentlyWinning
+      ? isAbove
         ? `Above target by +${absDiff}% · YES winning`
         : `Below target by -${absDiff}% · YES winning`
-    } else {
-      statusText = isAbove
+      : isAbove
         ? `Needs +${absDiff}% to reach target`
         : `Needs -${absDiff}% to drop below target`
-    }
 
-    targetDistanceInfo = {
-      spotFormatted,
-      diffPctFormatted: `${rawDiffPct >= 0 ? '+' : ''}${rawDiffPct.toFixed(2)}%`,
-      yesCurrentlyWinning,
-      barPercent,
-      statusText,
-    }
+    targetDistanceInfo = { spotFormatted, yesCurrentlyWinning, barPercent, statusText }
   }
 
   let timing = ''
@@ -402,7 +331,6 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
         Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
       </p>
 
-      {/* Diferencial #1: Live Target Distance Bar */}
       {targetDistanceInfo && parsedAsset && (
         <div
           className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
