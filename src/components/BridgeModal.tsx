@@ -1,73 +1,152 @@
+import type { ReactNode } from 'react'
 import { ArrowLeftRight, ExternalLink, ShieldCheck, X, Zap } from 'lucide-react'
 
-const TOP_NETWORKS: {
+interface NetworkItem {
   name: string
-  short: string
-  color: string
-  logo: string
-}[] = [
+  bg: string
+  border: string
+  icon: ReactNode
+}
+
+const TOP_NETWORKS: NetworkItem[] = [
   {
     name: 'Arbitrum',
-    short: 'ARB',
-    color: '#28A0F0',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(40, 160, 240, 0.16)',
+    border: 'rgba(40, 160, 240, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#213147" />
+        <path d="M17.6 10.2 22.8 22h-3.1l-3.7-8.7-2.2 5.2h2.6l1.1 3.5H9.2l5.2-11.8h3.2Z" fill="#28A0F0" />
+        <path d="M19.8 10.2 24.4 20.6l-1.8 1.4-5.1-11.8h2.3Z" fill="#96BEDC" />
+      </svg>
+    ),
   },
   {
     name: 'Avalanche',
-    short: 'AVAX',
-    color: '#E84142',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(232, 65, 66, 0.16)',
+    border: 'rgba(232, 65, 66, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#E84142" />
+        <path d="M11.6 21.5H8.5l7.5-13 3.7 6.4-3.8 6.6h-4.3Zm8.2 0h3.7l-1.9-3.3-1.8 3.3Z" fill="#FFF" />
+      </svg>
+    ),
   },
   {
     name: 'BNB Chain',
-    short: 'BNB',
-    color: '#F3BA2F',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(243, 186, 47, 0.16)',
+    border: 'rgba(243, 186, 47, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#F3BA2F" />
+        <path
+          d="m16 8.5 3.1 3.1-1.8 1.8-1.3-1.3-1.3 1.3-1.8-1.8L16 8.5Zm-5.7 5.7 1.8 1.8-1.8 1.8-1.8-1.8 1.8-1.8Zm11.4 0 1.8 1.8-1.8 1.8-1.8-1.8 1.8-1.8ZM16 14.2l1.8 1.8-1.8 1.8-1.8-1.8 1.8-1.8Zm0 6.2 1.3-1.3 1.8 1.8-3.1 3.1-3.1-3.1 1.8-1.8 1.3 1.3Z"
+          fill="#1E2026"
+        />
+      </svg>
+    ),
   },
   {
     name: 'Ethereum',
-    short: 'ETH',
-    color: '#627EEA',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(98, 126, 234, 0.16)',
+    border: 'rgba(98, 126, 234, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#627EEA" />
+        <path d="M16 6.8v6.8l5.7 2.5L16 6.8Z" fill="#C0CBF6" />
+        <path d="M16 6.8 10.3 16.1l5.7-2.5V6.8Z" fill="#FFF" />
+        <path d="M16 20.6v4.6l5.7-7.9-5.7 3.3Z" fill="#C0CBF6" />
+        <path d="M16 25.2v-4.6l-5.7-3.3 5.7 7.9Z" fill="#FFF" />
+        <path d="m16 19.5 5.7-3.4-5.7-2.5v5.9Z" fill="#8197EE" />
+        <path d="m10.3 16.1 5.7 3.4v-5.9l-5.7 2.5Z" fill="#C0CBF6" />
+      </svg>
+    ),
   },
   {
     name: 'Hyperliquid',
-    short: 'HYPE',
-    color: '#50E3C2',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(80, 227, 194, 0.16)',
+    border: 'rgba(80, 227, 194, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#0B2220" />
+        <path
+          d="M9.5 16c0-3.2 2.1-5.5 4.3-5.5 1.7 0 2.7 1.4 3.4 2.8.7 1.4 1.5 2.7 3 2.7 1.4 0 2.3-1.2 2.3-2.8 0 3.2-2.1 5.5-4.3 5.5-1.7 0-2.7-1.4-3.4-2.8-.7-1.4-1.5-2.7-3-2.7-1.4 0-2.3 1.2-2.3 2.8Z"
+          fill="#50E3C2"
+        />
+      </svg>
+    ),
   },
   {
     name: 'Optimism',
-    short: 'OP',
-    color: '#FF0420',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(255, 4, 32, 0.16)',
+    border: 'rgba(255, 4, 32, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#FF0420" />
+        <text x="16" y="20" textAnchor="middle" fill="#FFF" fontSize="11" fontWeight="900" fontFamily="sans-serif">
+          OP
+        </text>
+      </svg>
+    ),
   },
   {
     name: 'Polygon',
-    short: 'POL',
-    color: '#8247E5',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(130, 71, 229, 0.16)',
+    border: 'rgba(130, 71, 229, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#8247E5" />
+        <path
+          d="m20.5 13.2-2.8-1.6c-.5-.3-1.1-.3-1.6 0l-2.8 1.6c-.5.3-.8.8-.8 1.4v3.2c0 .6.3 1.1.8 1.4l2.8 1.6c.5.3 1.1.3 1.6 0l2.8-1.6c.5-.3.8-.8.8-1.4v-3.2c0-.6-.3-1.1-.8-1.4Z"
+          fill="none"
+          stroke="#FFF"
+          strokeWidth="2.1"
+        />
+      </svg>
+    ),
   },
   {
     name: 'Solana',
-    short: 'SOL',
-    color: '#14F195',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(20, 241, 149, 0.16)',
+    border: 'rgba(20, 241, 149, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#141824" />
+        <path d="M10.5 11.2h12.2l-1.9 2.2H8.6l1.9-2.2Z" fill="#14F195" />
+        <path d="M8.6 14.9h12.2l1.9 2.2H10.5l-1.9-2.2Z" fill="#00C2FF" />
+        <path d="M10.5 18.6h12.2l-1.9 2.2H8.6l1.9-2.2Z" fill="#9945FF" />
+      </svg>
+    ),
   },
   {
     name: 'Sui',
-    short: 'SUI',
-    color: '#4DA2FF',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(77, 162, 255, 0.16)',
+    border: 'rgba(77, 162, 255, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#4DA2FF" />
+        <path
+          d="M16 8.2c2.9 3.6 5.2 6.5 5.2 9.4a5.2 5.2 0 1 1-10.4 0c0-2.9 2.3-5.8 5.2-9.4Z"
+          fill="#FFF"
+        />
+      </svg>
+    ),
   },
   {
     name: 'Unichain',
-    short: 'UNI',
-    color: '#FF007A',
-    logo: 'https://coingecko.com',
+    bg: 'rgba(255, 0, 122, 0.16)',
+    border: 'rgba(255, 0, 122, 0.4)',
+    icon: (
+      <svg viewBox="0 0 32 32" className="size-6">
+        <circle cx="16" cy="16" r="15" fill="#FF007A" />
+        <path
+          d="M11 10.5v6.2a5 5 0 0 0 10 0v-6.2h-2.5v6.2a2.5 2.5 0 0 1-5 0v-6.2H11Z"
+          fill="#FFF"
+        />
+      </svg>
+    ),
   },
 ]
-
 const PROVIDERS = [
   {
     id: 'relay',
@@ -142,7 +221,7 @@ export function BridgeModal({ open, onClose }: BridgeModalProps) {
           </button>
         </div>
 
-        {/* Top 10 Redes em 2 linhas de 5 colunas com logo em cima e nome embaixo */}
+        {/* Top 10 Redes em 2 linhas de 5 colunas com logo SVG em cima e nome embaixo */}
         <div className="mt-5">
           <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--subtle)' }}>
             Supported Top 10 Networks
@@ -158,15 +237,10 @@ export function BridgeModal({ open, onClose }: BridgeModalProps) {
                 }}
               >
                 <div
-                  className="flex size-8 items-center justify-center overflow-hidden rounded-full"
-                  style={{ background: `${net.color}22`, border: `1px solid ${net.color}55` }}
+                  className="flex size-8 items-center justify-center rounded-full"
+                  style={{ background: net.bg, border: `1px solid ${net.border}` }}
                 >
-                  <img
-                    src={net.logo}
-                    alt={net.name}
-                    className="size-6 rounded-full object-cover"
-                    loading="lazy"
-                  />
+                  {net.icon}
                 </div>
                 <span className="text-xs font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
                   {net.name}
