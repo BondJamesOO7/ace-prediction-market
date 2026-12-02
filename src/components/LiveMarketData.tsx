@@ -516,3 +516,4 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
     </article>
   )
 }
+export { LiveMarketData }
