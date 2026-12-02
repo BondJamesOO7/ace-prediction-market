@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Activity, CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
+import { Activity, Calculator, CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
@@ -31,6 +31,8 @@ interface SettlementProof {
   source: string
   settledAt: string
 }
+
+const SIM_AMOUNTS = [1, 5, 10, 25, 50] as const
 
 const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
   3: { symbol: 'BTC', settledPrice: '$58,833.00', targetPrice: '$60,000', source: 'DeFiLlama / CoinGecko', settledAt: 'Nov 30, 2026 00:00 UTC' },
@@ -165,6 +167,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const staticProof = SETTLEMENT_PROOFS[displayNumber]
   const [dynamicProof, setDynamicProof] = useState<SettlementProof | null>(null)
   const [liveSpot, setLiveSpot] = useState<number | null>(null)
+  const [simAmount, setSimAmount] = useState<number>(10)
   const proof = staticProof ?? dynamicProof
 
   useEffect(() => {
@@ -255,6 +258,13 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
+
+  // Cálculo do Simulador Instantâneo de Retorno Parimutuel (em USDC de 6 decimais)
+  const yesUsdc = Number(data.totalYes) / 1_000_000
+  const noUsdc = Number(data.totalNo) / 1_000_000
+  const totalPoolUsdc = yesUsdc + noUsdc
+  const estYesWin = yesUsdc + simAmount > 0 ? (simAmount / (yesUsdc + simAmount)) * (totalPoolUsdc + simAmount) : simAmount
+  const estNoWin = noUsdc + simAmount > 0 ? (simAmount / (noUsdc + simAmount)) * (totalPoolUsdc + simAmount) : simAmount
 
   let targetDistanceInfo: {
     spotFormatted: string
@@ -393,6 +403,54 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
         </div>
       </div>
 
+      {/* Diferencial #2: Simulador Instantâneo de Retorno ($1, $5, $10, $25, $50) */}
+      {status === 'open' && (
+        <div
+          className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--muted)' }}>
+              <Calculator className="size-3.5" style={{ color: 'var(--accent)' }} />
+              <span>Simulate bet:</span>
+            </span>
+            <div className="flex items-center gap-1">
+              {SIM_AMOUNTS.map((amt) => {
+                const active = simAmount === amt
+                return (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setSimAmount(amt)}
+                    className="rounded-lg px-2 py-0.5 text-[11px] font-bold tabular-nums transition-colors"
+                    style={{
+                      background: active ? 'var(--accent)' : 'var(--surface-strong)',
+                      color: active ? 'var(--accent-ink)' : 'var(--ink-2)',
+                    }}
+                  >
+                    ${amt}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2 tabular-nums" style={{ borderColor: 'var(--border)' }}>
+            <span style={{ color: 'var(--ink-2)' }}>
+              If YES wins:{' '}
+              <strong className="font-bold" style={{ color: 'var(--success)' }}>
+                +${estYesWin.toFixed(2)} USDC
+              </strong>
+            </span>
+            <span style={{ color: 'var(--ink-2)' }}>
+              If NO wins:{' '}
+              <strong className="font-bold" style={{ color: 'var(--danger)' }}>
+                +${estNoWin.toFixed(2)} USDC
+              </strong>
+            </span>
+          </div>
+        </div>
+      )}
       {(status === 'resolved' || (status === 'refund' && proof)) && (
         <div
           className="glass-inner mt-4 rounded-2xl px-4 py-3.5 text-sm"
@@ -512,8 +570,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
                 : `${data.refundable ? 'Take refund' : 'Claim'} ${formatUsdc(data.payout)} USDC`}
           </button>
         )}
-              </div>
+      </div>
     </article>
   )
 }
-
