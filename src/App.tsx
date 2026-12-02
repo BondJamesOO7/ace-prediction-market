@@ -19,6 +19,9 @@ import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } fro
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
 type Category = 'all' | 'crypto' | 'rwa' | 'economy' | 'sports' | 'politics'
 
+// Coloque aqui os números dos mercados de teste (ex.: Market #1, #2) que deseja ocultar para todos os visitantes
+const HIDDEN_MARKET_IDS = new Set<number>([1, 2])
+
 interface AssetSubFilter {
   id: string
   name: string
@@ -243,8 +246,10 @@ export default function App() {
     return true
   }
 
-  // Ordena sempre do mais novo para o mais antigo
-  const orderedMarkets = [...markets].sort((a, b) => b.id - a.id)
+  // Oculta mercados de teste antigos e ordena sempre do mais novo para o mais antigo
+  const orderedMarkets = [...markets]
+    .filter((m) => !HIDDEN_MARKET_IDS.has(m.id + 1))
+    .sort((a, b) => b.id - a.id)
 
   const query = search.trim().toLowerCase()
   const searchedMarkets = query
@@ -263,7 +268,6 @@ export default function App() {
   const categoryMarkets =
     category === 'all' ? searchedMarkets : searchedMarkets.filter((m) => detectCategory(getMarketText(m)) === category)
 
-  // Sub-ativos disponíveis na categoria selecionada
   const availableSubAssets =
     category === 'all'
       ? []
