@@ -147,13 +147,16 @@ const TOP_NETWORKS: NetworkItem[] = [
     ),
   },
 ]
+const BASE_USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+const ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831'
+
 const PROVIDERS = [
   {
     id: 'relay',
     name: 'Relay',
     badge: 'Fastest • HYPE & Solana',
     description: 'Instant cross-chain bridge with native support for Hyperliquid (HYPE), Solana, and all major EVMs.',
-    url: 'https://relay.link',
+    url: `https://relay.link{BASE_USDC}`,
     recommended: true,
   },
   {
@@ -161,7 +164,7 @@ const PROVIDERS = [
     name: 'Jumper (LI.FI)',
     badge: 'Multi-Bridge Aggregator',
     description: 'Compares routes across 20+ bridges and DEXs to swap any token directly into USDC on Base.',
-    url: 'https://jumper.exchange',
+    url: `https://jumper.xyz{ARB_USDC}&toChain=8453&toToken=${BASE_USDC}`,
     recommended: false,
   },
   {
@@ -169,7 +172,7 @@ const PROVIDERS = [
     name: 'Across',
     badge: 'Low Fee EVM Bridge',
     description: 'Ultra-low fee intents bridge optimized for Ethereum, Arbitrum, Optimism, Polygon, and Base.',
-    url: 'https://across.to',
+    url: `https://across.to{ARB_USDC}&outputToken=${BASE_USDC}`,
     recommended: false,
   },
 ]
