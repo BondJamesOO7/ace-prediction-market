@@ -29,6 +29,17 @@ const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string;
   CHAINLINK: { llama: 'coingecko:chainlink', cmc: 'LINK', kraken: 'LINKUSD' },
   GOOGL: { yahoo: 'GOOGL' },
   ALPHABET: { yahoo: 'GOOGL' },
+  NVDA: { yahoo: 'NVDA' },
+  NVIDIA: { yahoo: 'NVDA' },
+  AAPL: { yahoo: 'AAPL' },
+  APPLE: { yahoo: 'AAPL' },
+  TSLA: { yahoo: 'TSLA' },
+  TESLA: { yahoo: 'TSLA' },
+  MSTR: { yahoo: 'MSTR' },
+  COIN: { yahoo: 'COIN' },
+  AMZN: { yahoo: 'AMZN' },
+  MSFT: { yahoo: 'MSFT' },
+  META: { yahoo: 'META' },
 }
 
 function buildUrl(parts: string[], path: string): string {
@@ -102,7 +113,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
     } catch { /* next */ }
   }
 
-  // 4. Yahoo Finance (para ações como GOOGL)
+  // 4. Yahoo Finance (para ações como GOOGL, NVDA, AAPL, TSLA)
   if (asset.yahoo) {
     try {
       const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
@@ -119,6 +130,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
   return null
 }
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const cronSecret = process.env.CRON_SECRET
@@ -131,7 +143,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'Missing RESOLVER_PRIVATE_KEY env var' })
     }
     const pk = (rawPk.startsWith('0x') ? rawPk : `0x${rawPk}`) as `0x${string}`
-
     const chainId = Number(process.env.VITE_CHAIN_ID) === 8453 ? 8453 : 84532
     const chain = chainId === 8453 ? base : baseSepolia
 
