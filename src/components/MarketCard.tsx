@@ -512,3 +512,8 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
                 : `${data.refundable ? 'Take refund' : 'Claim'} ${formatUsdc(data.payout)} USDC`}
           </button>
         )}
+              </div>
+    </article>
+  )
+}
+
