@@ -7,6 +7,7 @@ const ASSETS = [
   { id: 'hyperliquid', symbol: 'HYPE', cmc: 'HYPE', kraken: null },
   { id: 'pax-gold', symbol: 'PAXG (Gold)', cmc: 'PAXG', kraken: 'PAXGUSD' },
   { id: 'ondo-finance', symbol: 'ONDO', cmc: 'ONDO', kraken: 'ONDOUSD' },
+  { id: 'chainlink', symbol: 'LINK', cmc: 'LINK', kraken: 'LINKUSD' },
 ]
 
 function buildUrl(parts: string[], path: string): string {
