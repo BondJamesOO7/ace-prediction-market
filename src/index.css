@@ -3,20 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0b1630;
-  --bg-gradient: linear-gradient(180deg, #0b1630 0%, #091326 60%, #0d1d3d 100%);
-  --surface: rgba(255, 255, 255, 0.06);
-  --surface-strong: rgba(255, 255, 255, 0.11);
-  --surface-muted: #162647;
+  --bg: #040b1e;
+  --bg-gradient: radial-gradient(circle at 50% -10%, rgba(0, 82, 255, 0.34) 0%, #061233 42%, #03091a 100%);
+  --surface: rgba(0, 82, 255, 0.08);
+  --surface-strong: rgba(0, 82, 255, 0.16);
+  --surface-muted: #0b1d4a;
   --ink: #ffffff;
   --ink-2: #e2e8f0;
   --muted: #cbd5e1;
   --subtle: #94a3b8;
-  --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(96, 165, 250, 0.5);
-  --accent: #60a5fa;
-  --accent-hover: #93c5fd;
-  --accent-ink: #060b19;
+  --border: rgba(59, 130, 246, 0.22);
+  --border-strong: rgba(0, 82, 255, 0.65);
+  --accent: #0052ff;
+  --accent-hover: #2563eb;
+  --accent-ink: #ffffff;
   --success: #4ade80;
   --danger: #f87171;
 
@@ -106,7 +106,7 @@ main .glass:nth-child(5) {
 main .glass:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
-  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.28);
 }
 
 html.light .glass {
@@ -118,7 +118,7 @@ html.light main .glass:hover {
 }
 
 .glass-inner {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 82, 255, 0.07);
   border: 1px solid var(--border);
   transition:
     transform 0.2s var(--ease-spring),
