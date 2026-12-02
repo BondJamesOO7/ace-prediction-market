@@ -47,63 +47,62 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
   14: { symbol: 'NVDA', settledPrice: '$156.67', targetPrice: '$150', source: 'Yahoo Finance (NASDAQ)', settledAt: 'Dec 01, 2026 21:00 UTC' },
 }
 
-const ASSET_IDS: Record<string, { display: string; llamaId: string }> = {
-  BTC: { display: 'BTC', llamaId: 'coingecko:bitcoin' },
-  BITCOIN: { display: 'BTC', llamaId: 'coingecko:bitcoin' },
-  ETH: { display: 'ETH', llamaId: 'coingecko:ethereum' },
-  ETHEREUM: { display: 'ETH', llamaId: 'coingecko:ethereum' },
-  BASE: { display: 'ETH', llamaId: 'coingecko:ethereum' },
-  SOL: { display: 'SOL', llamaId: 'coingecko:solana' },
-  SOLANA: { display: 'SOL', llamaId: 'coingecko:solana' },
-  HYPE: { display: 'HYPE', llamaId: 'coingecko:hyperliquid' },
-  HYPERLIQUID: { display: 'HYPE', llamaId: 'coingecko:hyperliquid' },
-  PAXG: { display: 'PAXG', llamaId: 'coingecko:pax-gold' },
-  GOLD: { display: 'PAXG', llamaId: 'coingecko:pax-gold' },
-  XAUT: { display: 'XAUT', llamaId: 'coingecko:tether-gold' },
-  ONDO: { display: 'ONDO', llamaId: 'coingecko:ondo-finance' },
-  LINK: { display: 'LINK', llamaId: 'coingecko:chainlink' },
-  CHAINLINK: { display: 'LINK', llamaId: 'coingecko:chainlink' },
+const SYMBOL_ALIASES: Record<string, string> = {
+  BTC: 'BTC',
+  BITCOIN: 'BTC',
+  ETH: 'ETH',
+  ETHEREUM: 'ETH',
+  BASE: 'ETH',
+  SOL: 'SOL',
+  SOLANA: 'SOL',
+  HYPE: 'HYPE',
+  HYPERLIQUID: 'HYPE',
+  PAXG: 'PAXG',
+  GOLD: 'PAXG',
+  XAUT: 'PAXG',
+  ONDO: 'ONDO',
+  LINK: 'LINK',
+  CHAINLINK: 'LINK',
 }
 
-const ALL_LLAMA_COINS = Array.from(new Set(Object.values(ASSET_IDS).map((a) => a.llamaId))).join(',')
-
 const proofCache = new Map<string, SettlementProof>()
-let batchSpotPrices: Record<string, number> = {}
-let batchFetchedAt = 0
-let batchInFlight: Promise<Record<string, number>> | null = null
+let apiPricesCache: Record<string, number> = {}
+let apiPricesFetchedAt = 0
+let apiPricesInFlight: Promise<Record<string, number>> | null = null
 
-async function getSharedSpotPrices(): Promise<Record<string, number>> {
-  if (Date.now() - batchFetchedAt < 30_000 && Object.keys(batchSpotPrices).length > 0) {
-    return batchSpotPrices
+async function getInternalMarketPrices(): Promise<Record<string, number>> {
+  if (Date.now() - apiPricesFetchedAt < 30_000 && Object.keys(apiPricesCache).length > 0) {
+    return apiPricesCache
   }
-  if (batchInFlight) return batchInFlight
+  if (apiPricesInFlight) return apiPricesInFlight
 
-  batchInFlight = fetch(`https://llama.fi{ALL_LLAMA_COINS}`)
+  apiPricesInFlight = fetch('/api/market-data')
     .then((res) => (res.ok ? res.json() : null))
-    .then((json: { coins?: Record<string, { price?: number }> } | null) => {
+    .then((data: { assets?: Array<{ symbol?: string; price?: number | null }> } | null) => {
       const next: Record<string, number> = {}
-      if (json?.coins) {
-        for (const [k, v] of Object.entries(json.coins)) {
-          if (typeof v?.price === 'number' && v.price > 0) next[k] = v.price
+      if (Array.isArray(data?.assets)) {
+        for (const item of data.assets) {
+          if (!item?.symbol || typeof item.price !== 'number' || item.price <= 0) continue
+          const clean = item.symbol.toUpperCase().split(' ')[0]
+          next[clean] = item.price
         }
       }
       if (Object.keys(next).length > 0) {
-        batchSpotPrices = next
-        batchFetchedAt = Date.now()
+        apiPricesCache = next
+        apiPricesFetchedAt = Date.now()
       }
-      return batchSpotPrices
+      return apiPricesCache
     })
-    .catch(() => batchSpotPrices)
+    .catch(() => apiPricesCache)
     .finally(() => {
-      batchInFlight = null
+      apiPricesInFlight = null
     })
 
-  return batchInFlight
+  return apiPricesInFlight
 }
 
 interface ParsedMarketAsset {
   display: string
-  llamaId: string
   targetNum: number
   targetFormatted: string
   isAbove: boolean
@@ -111,7 +110,7 @@ interface ParsedMarketAsset {
 
 function parseMarketAsset(question: string): ParsedMarketAsset | null {
   const upper = question.toUpperCase()
-  const key = Object.keys(ASSET_IDS).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  const key = Object.keys(SYMBOL_ALIASES).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
   if (!key) return null
 
   const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
@@ -129,8 +128,7 @@ function parseMarketAsset(question: string): ParsedMarketAsset | null {
   const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
 
   return {
-    display: ASSET_IDS[key].display,
-    llamaId: ASSET_IDS[key].llamaId,
+    display: SYMBOL_ALIASES[key],
     targetNum,
     targetFormatted,
     isAbove: !isBelow,
@@ -154,7 +152,6 @@ const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   resolved: { label: 'Settled', color: 'var(--subtle)' },
   refund: { label: 'Refund available', color: 'var(--accent)' },
 }
-
 export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardProps) {
   const { address } = useAccount()
   const status = getStatus(data, now)
@@ -173,15 +170,15 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   useEffect(() => {
     if (!parsedAsset || status !== 'open') return
     let cancelled = false
-    getSharedSpotPrices().then((prices) => {
+    getInternalMarketPrices().then((prices) => {
       if (cancelled) return
-      const p = prices[parsedAsset.llamaId]
+      const p = prices[parsedAsset.display]
       if (typeof p === 'number' && p > 0) setLiveSpot(p)
     })
     return () => {
       cancelled = true
     }
-  }, [parsedAsset?.llamaId, status])
+  }, [parsedAsset?.display, status])
 
   useEffect(() => {
     if (staticProof || (status !== 'resolved' && status !== 'refund') || !parsedAsset) return
@@ -192,9 +189,9 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
       return
     }
     let cancelled = false
-    getSharedSpotPrices().then((prices) => {
+    getInternalMarketPrices().then((prices) => {
       if (cancelled) return
-      const price = prices[parsedAsset.llamaId]
+      const price = prices[parsedAsset.display]
       if (typeof price === 'number' && price > 0) {
         const settledPrice = `$${price.toLocaleString('en-US', {
           minimumFractionDigits: 2,
@@ -204,7 +201,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
           symbol: parsedAsset.display,
           settledPrice,
           targetPrice: parsedAsset.targetFormatted,
-          source: 'DeFiLlama',
+          source: 'DeFiLlama / CoinGecko',
           settledAt: formatUtcCloseTime(data.closeTime),
         }
         proofCache.set(cacheKey, generated)
@@ -215,6 +212,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
       cancelled = true
     }
   }, [data.id, data.closeTime, status, staticProof, parsedAsset])
+
   const me = address?.toLowerCase()
   const canResolve =
     status === 'awaiting' && !!me && (me === data.creator.toLowerCase() || me === owner?.toLowerCase())
@@ -294,7 +292,6 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)} if no result`
   else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
   else timing = 'Refunds open'
-
   return (
     <article className="glass rounded-3xl p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -375,6 +372,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
           </div>
         </div>
       )}
+
       <div className="mt-4">
         <div className="mb-1.5 flex justify-between text-sm font-semibold tabular-nums">
           <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`}</span>
@@ -514,7 +512,3 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
                 : `${data.refundable ? 'Take refund' : 'Claim'} ${formatUsdc(data.payout)} USDC`}
           </button>
         )}
-      </div>
-    </article>
-  )
-}
