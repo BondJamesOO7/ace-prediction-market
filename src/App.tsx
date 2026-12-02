@@ -20,7 +20,7 @@ type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
 type Category = 'all' | 'crypto' | 'rwa' | 'economy' | 'sports' | 'politics'
 
 // Coloque aqui os números dos mercados de teste (ex.: Market #1, #2) que deseja ocultar para todos os visitantes
-const HIDDEN_MARKET_IDS = new Set<number>([1, 2])
+const HIDDEN_MARKET_IDS = new Set<number>([1, 2, 21])
 
 interface AssetSubFilter {
   id: string
