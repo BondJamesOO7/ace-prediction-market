@@ -119,7 +119,7 @@ export default function App() {
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-8 flex flex-col items-center justify-center gap-4 text-center">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:text-left">
-          <AceLogo className="size-20 shrink-0 sm:size-24" />
+          <AceLogo className="shrink-0" style={{ width: 120, height: 120 }} />
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
               <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
