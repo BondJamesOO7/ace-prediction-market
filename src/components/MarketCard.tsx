@@ -89,6 +89,34 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
     source: 'DeFiLlama / CoinGecko',
     settledAt: 'Dec 01, 2026 00:00 UTC',
   },
+  11: {
+    symbol: 'PAXG',
+    settledPrice: '$3,644.50',
+    targetPrice: '$3,680',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  12: {
+    symbol: 'ONDO',
+    settledPrice: '$0.2824',
+    targetPrice: '$0.30',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  13: {
+    symbol: 'LINK',
+    settledPrice: '$9.12',
+    targetPrice: '$9.50',
+    source: 'DeFiLlama / CoinGecko',
+    settledAt: 'Dec 01, 2026 00:00 UTC',
+  },
+  14: {
+    symbol: 'NVDA',
+    settledPrice: '$156.67',
+    targetPrice: '$150',
+    source: 'Yahoo Finance (NASDAQ)',
+    settledAt: 'Dec 01, 2026 21:00 UTC',
+  },
 }
 
 const COINGECKO_IDS: Record<string, { display: string; cgId: string }> = {
