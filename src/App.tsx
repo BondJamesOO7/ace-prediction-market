@@ -328,7 +328,7 @@ export default function App() {
               )}
             </div>
             <p className="mt-1 text-sm sm:text-base" style={{ color: 'var(--muted)' }}>
-              Non-custodial USDC prediction markets enforced by code. Winners share the losing pool.
+              Precision USDC prediction markets enforced by code. Winners share the losing pool.
             </p>
           </div>
         </div>
