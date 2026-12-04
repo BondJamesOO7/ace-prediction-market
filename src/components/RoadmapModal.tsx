@@ -1,52 +1,12 @@
 import { useState } from 'react'
 import { CheckCircle2, Circle, Clock, Map, X } from 'lucide-react'
-
-const PHASES = [
-  {
-    phase: 'Phase 1 · Live',
-    title: 'Base Sepolia Testnet Beta',
-    status: 'done' as const,
-    items: [
-      'Non-custodial parimutuel USDC smart contract with 3-day safety refund',
-      'Multi-language interface supporting 10 global languages',
-      'Post-bet confirmation flow & 1-click X (Twitter) market sharing',
-    ],
-  },
-  {
-    phase: 'Phase 2 · Active',
-    title: 'Automated Settlement & RWA Markets',
-    status: 'active' as const,
-    items: [
-      'Triple-source price oracle engine (DeFiLlama, CoinGecko & CoinMarketCap)',
-      'Real-World Assets (RWA) markets: tokenized gold (PAXG/XAUT) & RWA tokens (ONDO, LINK)',
-      'Scheduled daily settlement at 00:02 UTC with dedicated auto-resolver signer',
-    ],
-  },
-  {
-    phase: 'Phase 3 · Next',
-    title: 'Base Mainnet Launch',
-    status: 'upcoming' as const,
-    items: [
-      'Production deployment on Base Mainnet with native USDC',
-      'Base Builder Code (ERC-8021) attribution & ecosystem leaderboard',
-      'Verified smart contract source on BaseScan',
-    ],
-  },
-  {
-    phase: 'Phase 4 · Expansion',
-    title: 'Multi-Outcome, Equities, Sports & Onchain Oracles',
-    status: 'upcoming' as const,
-    items: [
-      'Multi-option markets (3+ outcomes per question alongside binary YES/NO)',
-      'US Equities (NVDA, AAPL, TSLA, COIN, MSTR, GOOGL) regular-close markets',
-      'Global football & major tournament markets',
-      'Direct Chainlink / Pyth onchain price feed settlement',
-    ],
-  },
-]
+import { useLocale } from '@/lib/LocaleContext'
+import { ROADMAP_COPY } from '@/lib/roadmapTranslations'
 
 export function RoadmapModal() {
   const [open, setOpen] = useState(false)
+  const { locale } = useLocale()
+  const copy = ROADMAP_COPY[locale] ?? ROADMAP_COPY.en
 
   return (
     <>
@@ -57,7 +17,7 @@ export function RoadmapModal() {
         style={{ color: 'var(--ink)' }}
       >
         <Map className="size-3.5" style={{ color: 'var(--accent)' }} />
-        <span>Roadmap</span>
+        <span>{copy.button}</span>
       </button>
 
       {open && (
@@ -72,10 +32,10 @@ export function RoadmapModal() {
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
                 <h2 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
-                  Product Roadmap
+                  {copy.title}
                 </h2>
                 <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-                  Building the simplest non-custodial prediction market on Base
+                  {copy.subtitle}
                 </p>
               </div>
               <button
@@ -90,7 +50,7 @@ export function RoadmapModal() {
             </div>
 
             <div className="space-y-4">
-              {PHASES.map((p) => (
+              {copy.phases.map((p) => (
                 <div key={p.phase} className="glass-inner rounded-2xl p-5">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span
