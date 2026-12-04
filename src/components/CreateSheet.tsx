@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Calendar, Loader2, Sparkles } from 'lucide-react'
+import { AlertCircle, Calendar, Loader2, Sparkles } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { Sheet } from './Sheet'
+import { useMarkets } from '@/hooks/useMarkets'
 import { useTx } from '@/hooks/useTx'
-import { ARC_CHAIN_ID, MARKET_ADDRESS, market } from '@/lib/market'
+import { ARC_CHAIN_ID, MARKET_ADDRESS, getStatus, market, type MarketView } from '@/lib/market'
 
 interface CreateSheetProps {
   open: boolean
@@ -30,6 +31,89 @@ const QUICK_PRESETS = [
   { label: '60 days', seconds: 60 * 24 * 60 * 60 },
 ]
 
+const ASSET_ALIASES: Record<string, string> = {
+  BTC: 'BTC',
+  BITCOIN: 'BTC',
+  ETH: 'ETH',
+  ETHEREUM: 'ETH',
+  BASE: 'ETH',
+  SOL: 'SOL',
+  SOLANA: 'SOL',
+  HYPE: 'HYPE',
+  HYPERLIQUID: 'HYPE',
+  PAXG: 'PAXG',
+  GOLD: 'PAXG',
+  XAUT: 'PAXG',
+  ONDO: 'ONDO',
+  LINK: 'LINK',
+  CHAINLINK: 'LINK',
+  NVDA: 'NVDA',
+  NVIDIA: 'NVDA',
+}
+
+function normalizeQuestionText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[?!.,;:'"()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function extractAssetAndTarget(question: string): { asset: string; target: number } | null {
+  const upper = question.toUpperCase()
+  const matchedKey = Object.keys(ASSET_ALIASES).find((k) => new RegExp(`\\b${k}\\b`).test(upper))
+  if (!matchedKey) return null
+
+  const priceMatch = question.match(/\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/)
+  const rawPrice = priceMatch?.[1]
+  if (!rawPrice) return null
+
+  const target = Number(rawPrice.replace(/,/g, ''))
+  if (!Number.isFinite(target) || target <= 0) return null
+
+  return { asset: ASSET_ALIASES[matchedKey], target }
+}
+
+function utcDateKey(unixSeconds: number): string {
+  const d = new Date(unixSeconds * 1000)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+}
+
+function findDuplicateMarket(
+  markets: MarketView[],
+  question: string,
+  closeUnix: number,
+  nowUnix: number,
+): MarketView | null {
+  const cleanNew = normalizeQuestionText(question)
+  if (!cleanNew) return null
+
+  const newSig = extractAssetAndTarget(question)
+  const newDay = closeUnix > 0 ? utcDateKey(closeUnix) : ''
+
+  for (const m of markets) {
+    const status = getStatus(m, nowUnix)
+    if (status !== 'open' && status !== 'awaiting') continue
+
+    if (normalizeQuestionText(m.question) === cleanNew) {
+      return m
+    }
+
+    if (newSig && newDay) {
+      const existingSig = extractAssetAndTarget(m.question)
+      const existingDay = utcDateKey(m.closeTime)
+      if (existingSig && existingSig.asset === newSig.asset && existingDay === newDay) {
+        const diffRatio = Math.abs(existingSig.target - newSig.target) / existingSig.target
+        if (diffRatio <= 0.005) {
+          return m
+        }
+      }
+    }
+  }
+
+  return null
+}
+
 function toLocalDatetimeInput(unixSeconds: number): string {
   const date = new Date(unixSeconds * 1000)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -43,10 +127,10 @@ export function CreateSheet({ open, onClose, onDone }: CreateSheetProps) {
     </Sheet>
   )
 }
-
 function CreateForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const { isConnected, chainId } = useAccount()
   const { switchChain } = useSwitchChain()
+  const { markets } = useMarkets()
   const [question, setQuestion] = useState('')
   const [dateValue, setDateValue] = useState(() =>
     toLocalDatetimeInput(Math.floor(Date.now() / 1000) + 24 * 60 * 60),
@@ -64,7 +148,8 @@ function CreateForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const isFutureDate = closeUnix > nowUnix + 60
 
   const trimmed = question.trim()
-  const valid = trimmed.length >= 5 && trimmed.length <= 200 && isFutureDate
+  const duplicateMarket = trimmed.length >= 5 ? findDuplicateMarket(markets, trimmed, closeUnix, nowUnix) : null
+  const valid = trimmed.length >= 5 && trimmed.length <= 200 && isFutureDate && !duplicateMarket
   const wrongChain = isConnected && chainId !== ARC_CHAIN_ID
   const busy = tx.isPending || tx.isConfirming
 
@@ -86,6 +171,7 @@ function CreateForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   if (wrongChain) label = 'Switch to Base'
   else if (trimmed.length < 5) label = 'Write a yes/no question'
   else if (!isFutureDate) label = 'Choose a future date & time'
+  else if (duplicateMarket) label = `Duplicate of Market #${duplicateMarket.id + 1}`
   else if (tx.isPending) label = 'Confirm in wallet...'
   else if (tx.isConfirming) label = 'Creating market...'
 
@@ -114,6 +200,24 @@ function CreateForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           className="glass-inner w-full resize-none rounded-2xl p-3 text-sm outline-none placeholder:text-slate-500 focus:border-[var(--accent)]"
           style={{ color: 'var(--ink)' }}
         />
+
+        {duplicateMarket && (
+          <div
+            className="mt-2.5 flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed"
+            style={{
+              background: 'rgba(232, 109, 122, 0.14)',
+              color: 'var(--danger)',
+              border: '1px solid rgba(232, 109, 122, 0.35)',
+            }}
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div>
+              <strong className="font-bold">Duplicate market blocked:</strong> An active market with the same asset,
+              target price, and closing date already exists (<strong>Market #{duplicateMarket.id + 1}</strong>: &ldquo;
+              {duplicateMarket.question}&rdquo;).
+            </div>
+          </div>
+        )}
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="flex items-center gap-1 text-[11px] font-medium" style={{ color: 'var(--subtle)' }}>
