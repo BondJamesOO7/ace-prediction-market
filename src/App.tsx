@@ -12,6 +12,7 @@ import { MarketCard } from './components/MarketCard'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
 import { TodayMarketsSheet } from './components/TodayMarketsSheet'
+import { TrustBar } from './components/TrustBar'
 import { WalletPanel } from './components/WalletPanel'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
@@ -307,12 +308,12 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
-      <header className="mb-8 flex flex-col items-center justify-center gap-4 text-center">
+      <header className="mb-6 flex flex-col items-center justify-center gap-4 text-center">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:text-left">
-          <AceLogo className="shrink-0" style={{ width: 120, height: 120 }} />
+          <AceLogo className="shrink-0" style={{ width: 112, height: 112 }} />
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-              <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
+              <h1 className="display text-balance text-3xl font-bold tracking-tight sm:text-5xl">Acropole</h1>
               {IS_TESTNET && (
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
@@ -326,8 +327,8 @@ export default function App() {
                 </span>
               )}
             </div>
-            <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-              Bet USDC on YES or NO. Winners share the losing side&apos;s pool.
+            <p className="mt-1 text-sm sm:text-base" style={{ color: 'var(--muted)' }}>
+              Non-custodial USDC prediction markets enforced by code. Winners share the losing pool.
             </p>
           </div>
         </div>
@@ -339,6 +340,8 @@ export default function App() {
           <ConnectKitButton />
         </div>
       </header>
+
+      <TrustBar />
       <LiveMarketData />
 
       {!MARKET_ADDRESS && (
