@@ -19,7 +19,7 @@ import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } fro
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
 type Category = 'all' | 'crypto' | 'rwa' | 'economy' | 'sports' | 'politics'
 
-const HIDDEN_MARKET_IDS = new Set<number>([1, 2, 21, 24, 25, 26, 27 ])
+const HIDDEN_MARKET_IDS = new Set<number>([1, 2, 21, 24, 25, 26, 27])
 
 interface AssetSubFilter {
   id: string
@@ -154,6 +154,7 @@ const ASSET_SUBFILTERS: AssetSubFilter[] = [
     ),
   },
 ]
+
 const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'all', label: 'All Topics' },
   { id: 'crypto', label: 'Crypto' },
@@ -201,7 +202,18 @@ export default function App() {
   const [creating, setCreating] = useState(false)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
   const lastDailyRefreshDay = useRef<string>('')
+  const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set(HIDDEN_MARKET_IDS))
 
+  useEffect(() => {
+    fetch('/api/hidden-markets')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { hiddenIds?: number[] } | null) => {
+        if (Array.isArray(data?.hiddenIds)) {
+          setHiddenIds(new Set([...HIDDEN_MARKET_IDS, ...data.hiddenIds]))
+        }
+      })
+      .catch(() => {})
+  }, [])
   useEffect(() => {
     const d = new Date(now * 1000)
     const utcHour = d.getUTCHours()
@@ -246,7 +258,7 @@ export default function App() {
   }
 
   const orderedMarkets = [...markets]
-    .filter((m) => !HIDDEN_MARKET_IDS.has(m.id + 1))
+    .filter((m) => !hiddenIds.has(m.id + 1))
     .sort((a, b) => b.id - a.id)
 
   const query = search.trim().toLowerCase()
@@ -290,6 +302,7 @@ export default function App() {
     settled: assetScopedMarkets.filter((m) => matchesFilter(m, 'settled')).length,
     mine: assetScopedMarkets.filter((m) => matchesFilter(m, 'mine')).length,
   }
+
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-8 flex flex-col items-center justify-center gap-4 text-center">
@@ -407,6 +420,7 @@ export default function App() {
               })}
             </div>
           )}
+
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
             <input
@@ -504,6 +518,7 @@ export default function App() {
                 owner={owner}
                 onBet={(market, isYes) => setBet({ market, isYes })}
                 onChanged={refetchAll}
+                onHidden={(id) => setHiddenIds((prev) => new Set([...prev, id]))}
               />
             ))}
           </div>
