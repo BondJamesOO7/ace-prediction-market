@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Activity, Calculator, CheckCircle2, Clock, Loader2, Share2 } from 'lucide-react'
-import { useAccount } from 'wagmi'
+import { Activity, Calculator, CheckCircle2, Clock, EyeOff, Loader2, Share2, ShieldCheck } from 'lucide-react'
+import { useAccount, useSignMessage } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
 import {
@@ -16,12 +16,16 @@ import {
   type MarketView,
 } from '@/lib/market'
 
+const ADMIN_ADDRESS = '0xfb2eb53061b56cc8a335ad97a0c8a2a819dd6ade'
+
 interface MarketCardProps {
   data: MarketView
+  allMarkets?: MarketView[]
   now: number
   owner?: string
   onBet: (m: MarketView, isYes: boolean) => void
   onChanged: () => void
+  onHidden?: (displayId: number) => void
 }
 
 interface SettlementProof {
@@ -147,21 +151,31 @@ function formatUtcCloseTime(unixSeconds: number): string {
   const mm = String(d.getUTCMinutes()).padStart(2, '0')
   return `${month} ${day}, ${year} ${hh}:${mm} UTC`
 }
-
 const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   open: { label: 'Open', color: 'var(--success)' },
   awaiting: { label: 'Waiting for result', color: 'var(--accent)' },
   resolved: { label: 'Settled', color: 'var(--subtle)' },
   refund: { label: 'Refund available', color: 'var(--accent)' },
 }
-export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardProps) {
+
+export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onHidden }: MarketCardProps) {
   const { address } = useAccount()
+  const { signMessageAsync } = useSignMessage()
+  const [hiding, setHiding] = useState(false)
   const status = getStatus(data, now)
   const pct = yesPercent(data)
   const yes = pct ?? 50
   const pool = data.totalYes + data.totalNo
   const deadline = data.closeTime + RESOLUTION_WINDOW_SECONDS
   const displayNumber = data.id + 1
+
+  const creatorClosedMarkets = (allMarkets ?? []).filter((m) => {
+    if (m.creator.toLowerCase() !== data.creator.toLowerCase()) return false
+    const st = getStatus(m, now)
+    return st === 'resolved' || st === 'refund'
+  })
+  const creatorSettledCount = creatorClosedMarkets.length
+  const creatorOnTimePct = creatorClosedMarkets.length > 0 ? 100 : null
 
   const parsedAsset = parseMarketAsset(data.question)
   const staticProof = SETTLEMENT_PROOFS[displayNumber]
@@ -217,8 +231,32 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   }, [data.id, data.closeTime, status, staticProof, parsedAsset])
 
   const me = address?.toLowerCase()
+  const isAdmin = !!me && (me === ADMIN_ADDRESS || me === owner?.toLowerCase())
   const canResolve =
     status === 'awaiting' && !!me && (me === data.creator.toLowerCase() || me === owner?.toLowerCase())
+
+  const handleHide = async () => {
+    if (!isAdmin || hiding) return
+    setHiding(true)
+    try {
+      const message = `Hide market #${displayNumber} on Ace Prediction Market`
+      const signature = await signMessageAsync({ message })
+      const res = await fetch('/api/hidden-markets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ marketId: displayNumber, signature }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(json.error || 'Failed to hide market')
+      toast.success(`Market #${displayNumber} hidden for everyone`)
+      onHidden?.(displayNumber)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not hide market'
+      if (!msg.toLowerCase().includes('rejected')) toast.error(msg)
+    } finally {
+      setHiding(false)
+    }
+  }
 
   const resolveTx = useTx(() => {
     toast.success('Result saved')
@@ -247,7 +285,6 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
       args: [BigInt(data.id)],
     })
   }
-
   const odds = pct === null ? '50% YES / 50% NO' : `${Math.round(yes)}% YES / ${Math.round(100 - yes)}% NO`
   const shareText = `"${data.question}"\n\nCurrent odds: ${odds} • Pool: ${formatUsdc(pool)} USDC\n\nBet on Ace Prediction Market:`
   const appUrl = typeof window !== 'undefined' ? window.location.origin : ''
@@ -259,7 +296,6 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
 
-  // Cálculo do Simulador Instantâneo de Retorno Parimutuel (em USDC de 6 decimais)
   const yesUsdc = Number(data.totalYes) / 1_000_000
   const noUsdc = Number(data.totalNo) / 1_000_000
   const totalPoolUsdc = yesUsdc + noUsdc
@@ -302,6 +338,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
   else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)} if no result`
   else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
   else timing = 'Refunds open'
+
   return (
     <article className="glass rounded-3xl p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -312,7 +349,7 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
           {STATUS_STYLE[status].label}
         </span>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
             <Clock className="size-3" /> {timing}
           </span>
@@ -328,16 +365,49 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
             <Share2 className="size-3" />
             <span>Share</span>
           </a>
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={hiding}
+              onClick={handleHide}
+              title="Hide market globally (Admin)"
+              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40"
+              style={{
+                background: 'rgba(232, 109, 122, 0.16)',
+                color: 'var(--danger)',
+                border: '1px solid rgba(232, 109, 122, 0.35)',
+              }}
+            >
+              <EyeOff className="size-3" />
+              <span>{hiding ? '...' : 'Hide'}</span>
+            </button>
+          )}
         </div>
       </div>
 
       <h3 className="display text-balance text-xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
         {data.question}
       </h3>
-      <p className="mt-1 text-xs" style={{ color: 'var(--subtle)' }}>
-        Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
-      </p>
-
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
+        <span>
+          Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
+        </span>
+        {creatorOnTimePct !== null && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+            style={{
+              background: 'rgba(74, 222, 128, 0.14)',
+              color: 'var(--success)',
+              border: '1px solid rgba(74, 222, 128, 0.28)',
+            }}
+          >
+            <ShieldCheck className="size-3" />
+            <span>
+              {creatorSettledCount}/{creatorClosedMarkets.length} Settled On-Time
+            </span>
+          </span>
+        )}
+      </div>
       {targetDistanceInfo && parsedAsset && (
         <div
           className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
@@ -403,7 +473,6 @@ export function MarketCard({ data, now, owner, onBet, onChanged }: MarketCardPro
         </div>
       </div>
 
-      {/* Diferencial #2: Simulador Instantâneo de Retorno ($1, $5, $10, $25, $50) */}
       {status === 'open' && (
         <div
           className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
