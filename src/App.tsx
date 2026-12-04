@@ -313,7 +313,7 @@ export default function App() {
           <AceLogo className="shrink-0" style={{ width: 112, height: 112 }} />
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-              <h1 className="display text-balance text-3xl font-bold tracking-tight sm:text-5xl">Acropole</h1>
+              <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
               {IS_TESTNET && (
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
