@@ -4,6 +4,8 @@ import { Activity, Calculator, CheckCircle2, Clock, EyeOff, Loader2, Share2, Shi
 import { useAccount, useSignMessage } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
+import { useLocale } from '@/lib/LocaleContext'
+import { translateMarketQuestion } from '@/lib/translateContent'
 import {
   MARKET_ADDRESS,
   RESOLUTION_WINDOW_SECONDS,
@@ -161,7 +163,9 @@ const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
 export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onHidden }: MarketCardProps) {
   const { address } = useAccount()
   const { signMessageAsync } = useSignMessage()
+  const { locale } = useLocale()
   const [hiding, setHiding] = useState(false)
+  const displayQuestion = translateMarketQuestion(data.question, locale)
   const status = getStatus(data, now)
   const pct = yesPercent(data)
   const yes = pct ?? 50
@@ -386,7 +390,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       </div>
 
       <h3 className="display text-balance text-xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
-        {data.question}
+        {displayQuestion}
       </h3>
       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
         <span>
