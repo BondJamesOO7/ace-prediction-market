@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftRight, ExternalLink, Plus } from 'lucide-react'
+import { ArrowLeftRight, CalendarPlus, ExternalLink, Plus } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { ConnectKitButton } from 'connectkit'
 import { erc20Abi } from 'viem'
@@ -9,13 +9,16 @@ import { buildAddressExplorerUrl } from '@/onchain-facts'
 import { formatUsdc } from '@/onchain-money'
 import { ARC_CHAIN, ARC_CHAIN_ID, MARKET_ADDRESS, USDC_ADDRESS, shortAddress, type MarketView } from '@/lib/market'
 
+const ADMIN_ADDRESS = '0xfb2eb53061b56cc8a335ad97a0c8a2a819dd6ade'
+
 interface WalletPanelProps {
   markets: MarketView[]
   total: number
   onCreate: () => void
+  onCreateToday?: () => void
 }
 
-export function WalletPanel({ markets, total, onCreate }: WalletPanelProps) {
+export function WalletPanel({ markets, total, onCreate, onCreateToday }: WalletPanelProps) {
   const { address, isConnected, chainId } = useAccount()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
   const [bridgeOpen, setBridgeOpen] = useState(false)
@@ -32,6 +35,7 @@ export function WalletPanel({ markets, total, onCreate }: WalletPanelProps) {
   const pooled = markets.reduce((sum, m) => sum + m.totalYes + m.totalNo, 0n)
   const myStaked = markets.reduce((sum, m) => sum + m.yesStake + m.noStake, 0n)
   const wrongChain = isConnected && chainId !== ARC_CHAIN_ID
+  const isAdmin = !!address && address.toLowerCase() === ADMIN_ADDRESS
 
   return (
     <>
@@ -122,6 +126,17 @@ export function WalletPanel({ markets, total, onCreate }: WalletPanelProps) {
           >
             <Plus className="size-4" /> Create market
           </button>
+
+          {isAdmin && onCreateToday && (
+            <button
+              type="button"
+              onClick={onCreateToday}
+              className="glass-inner mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-xs font-bold transition-colors hover:bg-white/15 sm:text-sm"
+              style={{ color: 'var(--accent)', border: '1px solid var(--border-strong)' }}
+            >
+              <CalendarPlus className="size-4" /> Create today&apos;s markets
+            </button>
+          )}
         </section>
 
         {MARKET_ADDRESS && (
