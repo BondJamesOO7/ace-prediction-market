@@ -11,6 +11,7 @@ import { LiveMarketData } from './components/LiveMarketData'
 import { MarketCard } from './components/MarketCard'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
+import { TodayMarketsSheet } from './components/TodayMarketsSheet'
 import { WalletPanel } from './components/WalletPanel'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
@@ -200,6 +201,7 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
   const [creating, setCreating] = useState(false)
+  const [creatingToday, setCreatingToday] = useState(false)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
   const lastDailyRefreshDay = useRef<string>('')
   const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set(HIDDEN_MARKET_IDS))
@@ -347,7 +349,12 @@ export default function App() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <WalletPanel markets={markets} total={total} onCreate={() => setCreating(true)} />
+        <WalletPanel
+          markets={markets}
+          total={total}
+          onCreate={() => setCreating(true)}
+          onCreateToday={() => setCreatingToday(true)}
+        />
 
         <main>
           <div className="mb-3 flex gap-1.5 overflow-x-auto border-b pb-2.5" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label="Market categories">
@@ -541,6 +548,12 @@ export default function App() {
 
       <Footer />
       <CreateSheet open={creating} onClose={() => setCreating(false)} onDone={refetchAll} />
+      <TodayMarketsSheet
+        open={creatingToday}
+        markets={markets}
+        onClose={() => setCreatingToday(false)}
+        onDone={refetchAll}
+      />
       <BetSheet
         market={bet?.market ?? null}
         isYes={bet?.isYes ?? true}
