@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { AceLogo } from './AceLogo'
 import { TrustBar } from './TrustBar'
 import { LanguageSelector } from './LanguageSelector'
+import { MobileAppModal } from './MobileAppModal'
 import { ThemeToggle } from './ThemeToggle'
 
 interface WelcomeScreenProps {
@@ -13,6 +14,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-between px-4 py-8">
       <div className="flex items-center justify-end gap-2">
         <ThemeToggle />
+        <MobileAppModal />
         <LanguageSelector />
       </div>
 
