@@ -12,8 +12,8 @@ import { MarketCard } from './components/MarketCard'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
 import { TodayMarketsSheet } from './components/TodayMarketsSheet'
-import { TrustBar } from './components/TrustBar'
 import { WalletPanel } from './components/WalletPanel'
+import { WelcomeScreen } from './components/WelcomeScreen'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
 import { ARC_CHAIN, IS_TESTNET, MARKET_ADDRESS, getStatus, type MarketView } from './lib/market'
@@ -196,6 +196,10 @@ function detectCategory(text: string): Exclude<Category, 'all'> {
 export default function App() {
   const now = useNow()
   const { markets, total, owner, isLoading, isError, refetchAll } = useMarkets()
+  const [entered, setEntered] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    return window.sessionStorage.getItem('ace_entered') === '1'
+  })
   const [category, setCategory] = useState<Category>('all')
   const [selectedAsset, setSelectedAsset] = useState<string>('all')
   const [filter, setFilter] = useState<Filter>('all')
@@ -206,6 +210,13 @@ export default function App() {
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
   const lastDailyRefreshDay = useRef<string>('')
   const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set(HIDDEN_MARKET_IDS))
+
+  const enterApp = () => {
+    setEntered(true)
+    try {
+      window.sessionStorage.setItem('ace_entered', '1')
+    } catch {}
+  }
 
   useEffect(() => {
     fetch('/api/hidden-markets')
@@ -306,10 +317,18 @@ export default function App() {
     mine: assetScopedMarkets.filter((m) => matchesFilter(m, 'mine')).length,
   }
 
+  if (!entered) {
+    return <WelcomeScreen onEnter={enterApp} />
+  }
+
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
       <header className="mb-6 flex flex-col items-center justify-center gap-4 text-center">
-        <div className="flex flex-col items-center gap-4 sm:flex-row sm:text-left">
+        <button
+          type="button"
+          onClick={() => setEntered(false)}
+          className="flex flex-col items-center gap-4 text-center transition-opacity hover:opacity-90 sm:flex-row sm:text-left"
+        >
           <AceLogo className="shrink-0" style={{ width: 112, height: 112 }} />
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
@@ -331,7 +350,7 @@ export default function App() {
               Precision USDC prediction markets enforced by code. Winners share the losing pool.
             </p>
           </div>
-        </div>
+        </button>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <RoadmapModal />
           <HowItWorksModal />
@@ -341,7 +360,6 @@ export default function App() {
         </div>
       </header>
 
-      <TrustBar />
       <LiveMarketData />
 
       {!MARKET_ADDRESS && (
