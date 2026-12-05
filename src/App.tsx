@@ -10,6 +10,7 @@ import { LanguageSelector } from './components/LanguageSelector'
 import { LiveMarketData } from './components/LiveMarketData'
 import { MarketCard } from './components/MarketCard'
 import { MobileAppModal } from './components/MobileAppModal'
+import { MobileDock } from './components/MobileDock'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
 import { TodayMarketsSheet } from './components/TodayMarketsSheet'
@@ -97,6 +98,7 @@ const ASSET_SUBFILTERS: AssetSubFilter[] = [
       </svg>
     ),
   },
+
   {
     id: 'paxg',
     name: 'PAXG (Gold)',
@@ -229,6 +231,7 @@ export default function App() {
       })
       .catch(() => {})
   }, [])
+
   useEffect(() => {
     const d = new Date(now * 1000)
     const utcHour = d.getUTCHours()
@@ -323,7 +326,7 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-12 pt-6">
+    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 md:pb-12">
       <header className="mb-6 flex flex-col items-center justify-center gap-4 text-center">
         <button
           type="button"
@@ -380,6 +383,7 @@ export default function App() {
         />
 
         <main>
+
           <div className="mb-3 flex gap-1.5 overflow-x-auto border-b pb-2.5" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label="Market categories">
             {CATEGORIES.map((c) => {
               const isSelected = category === c.id
@@ -570,6 +574,13 @@ export default function App() {
       </div>
 
       <Footer />
+      <MobileDock
+        activeFilter={filter}
+        myBetsCount={counts.mine}
+        onSelectFilter={(next) => handleSelectFilter(next)}
+        onCreate={() => setCreating(true)}
+        onOpenMobile={() => setEntered(false)}
+      />
       <CreateSheet open={creating} onClose={() => setCreating(false)} onDone={refetchAll} />
       <TodayMarketsSheet
         open={creatingToday}
@@ -586,3 +597,4 @@ export default function App() {
     </div>
   )
 }
+
