@@ -151,7 +151,7 @@ export function MobileAppModal() {
   const [copied, setCopied] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
 
-  const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://vercel.app'
+  const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://ace-prediction-market.vercel.app'
   const qrHost = ['api', 'qrserver', 'com'].join('.')
   const qrUrl = `https://${qrHost}/v1/create-qr-code/?size=220x220&margin=10&data=${encodeURIComponent(appUrl)}`
 
@@ -194,12 +194,12 @@ export function MobileAppModal() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           onClick={() => setOpen(false)}
         >
           <div
-            className="glass relative w-full max-w-md rounded-3xl p-6 shadow-2xl"
-            style={{ background: 'var(--surface-strong)', border: '1px solid var(--border-strong)' }}
+            className="relative w-full max-w-md rounded-3xl p-6 shadow-2xl"
+            style={{ background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--border-strong)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -215,7 +215,7 @@ export function MobileAppModal() {
             <div className="flex items-center gap-2.5">
               <div
                 className="flex size-10 items-center justify-center rounded-2xl"
-                style={{ background: 'var(--surface)', color: 'var(--accent)' }}
+                style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}
               >
                 <Smartphone className="size-5" />
               </div>
@@ -230,7 +230,7 @@ export function MobileAppModal() {
             </div>
 
             <div className="mt-5 flex flex-col items-center">
-              <div className="rounded-2xl bg-white p-2.5 shadow-md">
+              <div className="rounded-2xl bg-white p-2.5 shadow-md" style={{ border: '1px solid var(--border)' }}>
                 <img
                   src={qrUrl}
                   alt={copy.title}
@@ -242,7 +242,7 @@ export function MobileAppModal() {
 
               <div
                 className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
-                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}
               >
                 <span className="truncate font-mono" style={{ color: 'var(--muted)' }}>
                   {appUrl}
@@ -271,7 +271,7 @@ export function MobileAppModal() {
             )}
 
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}>
                 <p className="font-bold" style={{ color: 'var(--ink)' }}>
                   {copy.iosTitle}
                 </p>
@@ -280,7 +280,7 @@ export function MobileAppModal() {
                   {copy.iosDesc}
                 </p>
               </div>
-              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}>
                 <p className="font-bold" style={{ color: 'var(--ink)' }}>
                   {copy.androidTitle}
                 </p>
