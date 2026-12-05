@@ -155,9 +155,9 @@ function formatUtcCloseTime(unixSeconds: number): string {
 
 const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   open: { label: 'Open', color: 'var(--success)' },
-  awaiting: { label: 'Waiting for result', color: 'var(--accent)' },
+  awaiting: { label: 'Awaiting result', color: 'var(--accent)' },
   resolved: { label: 'Settled', color: 'var(--subtle)' },
-  refund: { label: 'Refund available', color: 'var(--accent)' },
+  refund: { label: 'Refund open', color: 'var(--accent)' },
 }
 
 export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onHidden }: MarketCardProps) {
@@ -297,6 +297,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       args: [BigInt(data.id)],
     })
   }
+
   const odds = pct === null ? '50% YES / 50% NO' : `${Math.round(yes)}% YES / ${Math.round(100 - yes)}% NO`
   const shareText = `"${data.question}"\n\nCurrent odds: ${odds} • Pool: ${formatUsdc(pool)} USDC\n\nBet on Ace Prediction Market:`
   const appUrl = typeof window !== 'undefined' ? window.location.origin : ''
@@ -336,18 +337,18 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
 
     const statusText = yesCurrentlyWinning
       ? isAbove
-        ? `Above target by +${absDiff}% · YES winning`
-        : `Below target by -${absDiff}% · YES winning`
+        ? `+${absDiff}% above · YES ahead`
+        : `-${absDiff}% below · YES ahead`
       : isAbove
-        ? `Needs +${absDiff}% to reach target`
-        : `Needs -${absDiff}% to drop below target`
+        ? `Needs +${absDiff}% for YES`
+        : `Needs -${absDiff}% for YES`
 
     targetDistanceInfo = { spotFormatted, yesCurrentlyWinning, barPercent, statusText }
   }
 
   let timing = ''
   if (status === 'open') timing = `Closes in ${formatCountdown(data.closeTime - now)}`
-  else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)} if no result`
+  else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)}`
   else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
   else timing = 'Refunds open'
   return (
@@ -356,7 +357,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setSpotOpacity(1)}
       onMouseLeave={() => setSpotOpacity(0)}
-      className="glass relative overflow-hidden rounded-3xl p-5 transition-all duration-300"
+      className="glass relative overflow-hidden rounded-3xl p-6 transition-all duration-300"
       style={{
         border: status === 'open' ? '1px solid var(--border-strong)' : '1px solid var(--border)',
       }}
@@ -365,22 +366,26 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
         className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
         style={{
           opacity: spotOpacity,
-          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(59, 130, 246, 0.13), transparent 45%)`,
+          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(59, 130, 246, 0.12), transparent 45%)`,
         }}
       />
 
       <div className="relative z-10">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span
-            className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
-            style={{ background: 'var(--surface-strong)', color: STATUS_STYLE[status].color }}
-          >
-            {STATUS_STYLE[status].label}
-          </span>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span
+              className="inline-block size-2 rounded-full"
+              style={{ background: STATUS_STYLE[status].color }}
+            />
+            <span className="uppercase tracking-[0.1em]" style={{ color: STATUS_STYLE[status].color }}>
+              {STATUS_STYLE[status].label}
+            </span>
+            <span style={{ color: 'var(--subtle)' }}>· #{displayNumber}</span>
+          </div>
 
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
-              <Clock className="size-3" /> {timing}
+          <div className="flex items-center gap-2.5">
+            <span className="flex items-center gap-1 text-xs tabular-nums" style={{ color: 'var(--muted)' }}>
+              <Clock className="size-3.5" /> {timing}
             </span>
             <a
               href={shareUrl}
@@ -388,7 +393,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
               rel="noopener noreferrer"
               title="Share market on X"
               aria-label="Share market on X"
-              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80"
+              className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}
             >
               <Share2 className="size-3" />
@@ -400,11 +405,10 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
                 disabled={hiding}
                 onClick={handleHide}
                 title="Hide market globally (Admin)"
-                className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40"
                 style={{
-                  background: 'rgba(232, 109, 122, 0.16)',
+                  background: 'rgba(232, 109, 122, 0.14)',
                   color: 'var(--danger)',
-                  border: '1px solid rgba(232, 109, 122, 0.35)',
                 }}
               >
                 <EyeOff className="size-3" />
@@ -414,58 +418,43 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           </div>
         </div>
 
-        <h3 className="display text-balance text-xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
+        <h3 className="display mt-3 text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
           {displayQuestion}
         </h3>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--subtle)' }}>
           <span>
-            Market #{displayNumber} by <span className="mono">{shortAddress(data.creator)}</span>
+            Creator <span className="mono">{shortAddress(data.creator)}</span>
           </span>
           {creatorOnTimePct !== null && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
-              style={{
-                background: 'rgba(74, 222, 128, 0.14)',
-                color: 'var(--success)',
-                border: '1px solid rgba(74, 222, 128, 0.28)',
-              }}
-            >
-              <ShieldCheck className="size-3" />
+            <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--success)' }}>
+              <ShieldCheck className="size-3.5" />
               <span>
-                {creatorSettledCount}/{creatorClosedMarkets.length} Settled On-Time
+                {creatorSettledCount}/{creatorClosedMarkets.length} on-time
               </span>
             </span>
           )}
         </div>
         {targetDistanceInfo && parsedAsset && (
-          <div
-            className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
-            style={{ border: '1px solid var(--border)' }}
-          >
+          <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
               <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--ink-2)' }}>
                 <Activity className="size-3.5" style={{ color: 'var(--accent)' }} />
                 <span>
-                  {parsedAsset.display} Live:{' '}
+                  {parsedAsset.display} spot{' '}
                   <strong style={{ color: 'var(--ink)' }}>{targetDistanceInfo.spotFormatted}</strong>
                 </span>
-                <span style={{ color: 'var(--subtle)' }}>· Target {parsedAsset.targetFormatted}</span>
+                <span style={{ color: 'var(--subtle)' }}>/ target {parsedAsset.targetFormatted}</span>
               </span>
-
               <span
-                className="rounded-full px-2 py-0.5 text-[11px] font-bold"
-                style={{
-                  background: targetDistanceInfo.yesCurrentlyWinning
-                    ? 'rgba(74, 222, 128, 0.16)'
-                    : 'rgba(245, 158, 11, 0.16)',
-                  color: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b',
-                }}
+                className="font-semibold"
+                style={{ color: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b' }}
               >
                 {targetDistanceInfo.statusText}
               </span>
             </div>
 
-            <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
+            <div className="relative mt-2 h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
@@ -482,12 +471,15 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           </div>
         )}
 
-        <div className="mt-4">
-          <div className="mb-1.5 flex justify-between text-sm font-semibold tabular-nums">
+        <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+          <div className="mb-1.5 flex items-baseline justify-between text-sm font-bold tabular-nums">
             <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`}</span>
+            <span className="text-xs font-medium" style={{ color: 'var(--subtle)' }}>
+              Pool {formatUsdc(pool)} USDC
+            </span>
             <span style={{ color: 'var(--danger)' }}>NO {pct === null ? '-' : `${Math.round(100 - yes)}%`}</span>
           </div>
-          <div className="flex h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
+          <div className="flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
             {pct !== null && (
               <>
                 <div className="transition-all duration-500" style={{ width: `${yes}%`, background: 'var(--success)' }} />
@@ -497,20 +489,16 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           </div>
           <div className="mt-1.5 flex justify-between text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
             <span>{formatUsdc(data.totalYes)} USDC</span>
-            <span>Pool {formatUsdc(pool)} USDC</span>
             <span>{formatUsdc(data.totalNo)} USDC</span>
           </div>
         </div>
 
         {status === 'open' && (
-          <div
-            className="glass-inner mt-3.5 rounded-2xl px-3.5 py-2.5 text-xs"
-            style={{ border: '1px solid var(--border)' }}
-          >
+          <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--muted)' }}>
+              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--muted)' }}>
                 <Calculator className="size-3.5" style={{ color: 'var(--accent)' }} />
-                <span>Simulate bet:</span>
+                <span>Payout simulator</span>
               </span>
               <div className="flex items-center gap-1">
                 {SIM_AMOUNTS.map((amt) => {
@@ -520,7 +508,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
                       key={amt}
                       type="button"
                       onClick={() => setSimAmount(amt)}
-                      className="rounded-lg px-2 py-0.5 text-[11px] font-bold tabular-nums transition-all duration-150 active:scale-95"
+                      className="min-h-7 rounded-lg px-2 text-[11px] font-bold tabular-nums transition-all duration-150 active:scale-95"
                       style={{
                         background: active ? 'var(--accent)' : 'var(--surface-strong)',
                         color: active ? 'var(--accent-ink)' : 'var(--ink-2)',
@@ -533,15 +521,15 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
               </div>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2 tabular-nums" style={{ borderColor: 'var(--border)' }}>
-              <span style={{ color: 'var(--ink-2)' }}>
-                If YES wins:{' '}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 tabular-nums">
+              <span style={{ color: 'var(--muted)' }}>
+                YES payout:{' '}
                 <strong className="font-bold" style={{ color: 'var(--success)' }}>
                   +${estYesWin.toFixed(2)} USDC
                 </strong>
               </span>
-              <span style={{ color: 'var(--ink-2)' }}>
-                If NO wins:{' '}
+              <span style={{ color: 'var(--muted)' }}>
+                NO payout:{' '}
                 <strong className="font-bold" style={{ color: 'var(--danger)' }}>
                   +${estNoWin.toFixed(2)} USDC
                 </strong>
@@ -550,76 +538,69 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           </div>
         )}
         {(status === 'resolved' || (status === 'refund' && proof)) && (
-          <div
-            className="glass-inner mt-4 rounded-2xl px-4 py-3.5 text-sm"
-            style={{ border: '1px solid var(--border)' }}
-          >
+          <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2">
                 <CheckCircle2
-                  className="mt-0.5 size-5 shrink-0"
+                  className="mt-0.5 size-4 shrink-0"
                   style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}
                 />
                 {proof ? (
-                  <p className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                    <strong style={{ color: 'var(--ink)' }}>Settlement Proof ({proof.source}):</strong> {proof.symbol}{' '}
-                    closed at <strong className="text-base font-bold" style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
+                  <p className="text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--ink-2)' }}>
+                    <strong style={{ color: 'var(--ink)' }}>{proof.source}:</strong> {proof.symbol} closed at{' '}
+                    <strong style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
                     <strong style={{ color: 'var(--ink)' }}>{proof.targetPrice}</strong> ({proof.settledAt}).
                   </p>
                 ) : (
-                  <p className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                    <strong style={{ color: 'var(--ink)' }}>On-chain Settlement:</strong> Outcome verified and recorded
-                    on Base.
+                  <p className="text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--ink-2)' }}>
+                    Outcome verified and recorded on Base.
                   </p>
                 )}
               </div>
               <span
-                className="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
-                style={{
-                  background: data.yesWins ? 'rgba(141,216,159,0.16)' : 'rgba(232,109,122,0.16)',
-                  color: data.yesWins ? 'var(--success)' : 'var(--danger)',
-                }}
+                className="text-xs font-extrabold uppercase tracking-wider"
+                style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}
               >
-                {status === 'refund' ? 'NO WON (UNILATERAL REFUND)' : data.yesWins ? 'YES WON' : 'NO WON'}
+                {status === 'refund' ? 'NO WON (REFUND)' : data.yesWins ? 'YES WON' : 'NO WON'}
               </span>
             </div>
           </div>
         )}
 
         {hasPosition && (
-          <div className="glass-inner mt-4 rounded-2xl px-4 py-3 text-sm tabular-nums">
-            <span style={{ color: 'var(--subtle)' }}>Your bets: </span>
+          <div className="mt-4 border-t pt-3 text-xs tabular-nums sm:text-sm" style={{ borderColor: 'var(--border)' }}>
+            <span style={{ color: 'var(--subtle)' }}>Your position: </span>
             {data.yesStake > 0n && (
               <span className="font-semibold" style={{ color: 'var(--success)' }}>
-                {formatUsdc(data.yesStake)} on YES
+                {formatUsdc(data.yesStake)} YES
               </span>
             )}
             {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
             {data.noStake > 0n && (
               <span className="font-semibold" style={{ color: 'var(--danger)' }}>
-                {formatUsdc(data.noStake)} on NO
+                {formatUsdc(data.noStake)} NO
               </span>
             )}
             {data.claimed && <span style={{ color: 'var(--subtle)' }}> · claimed</span>}
             {status === 'resolved' && !data.claimed && data.payout === 0n && (
-              <span style={{ color: 'var(--subtle)' }}> · nothing to claim</span>
+              <span style={{ color: 'var(--subtle)' }}> · no payout</span>
             )}
           </div>
         )}
 
         <div className="mt-4 space-y-2">
           {status === 'open' && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 onClick={() => onBet(data, true)}
-                className="min-h-12 rounded-2xl text-sm font-semibold transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
+                className="min-h-12 rounded-2xl text-sm font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
                 style={{ background: 'rgba(141,216,159,0.16)', color: 'var(--success)', border: '1px solid rgba(141,216,159,0.35)' }}
               >
                 Bet YES
               </button>
               <button
                 onClick={() => onBet(data, false)}
-                className="min-h-12 rounded-2xl text-sm font-semibold transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
+                className="min-h-12 rounded-2xl text-sm font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
                 style={{ background: 'rgba(232,109,122,0.16)', color: 'var(--danger)', border: '1px solid rgba(232,109,122,0.35)' }}
               >
                 Bet NO
@@ -628,7 +609,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           )}
 
           {canResolve && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 disabled={resolveBusy}
                 onClick={() => resolve(true)}
@@ -650,7 +631,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
 
           {status === 'awaiting' && !canResolve && (
             <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-              The market creator has to set the result. If they do not, everyone can take a refund after 3 days.
+              Awaiting oracle or creator settlement. Automatic 100% refund unlocks after 72h.
             </p>
           )}
 
