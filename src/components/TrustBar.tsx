@@ -4,7 +4,7 @@ const PILLARS = [
   {
     num: '01',
     title: '100% Non-Custodial USDC',
-    desc: 'Funds stay locked in audited smart contracts until settlement.',
+    desc: 'Funds stay locked in open-source smart contracts on Base until settlement.',
     icon: ShieldCheck,
   },
   {
@@ -23,33 +23,30 @@ const PILLARS = [
 
 export function TrustBar() {
   return (
-    <section
-      aria-label="Protocol guarantees"
-      className="mb-6 grid gap-3 sm:grid-cols-3"
-    >
+    <section aria-label="Protocol guarantees" className="mb-6 grid gap-4 sm:grid-cols-3">
       {PILLARS.map((p) => {
         const Icon = p.icon
         return (
           <div
             key={p.num}
-            className="glass-inner flex items-start gap-3 rounded-2xl px-4 py-3.5"
+            className="glass-inner flex flex-col justify-between rounded-3xl p-5 transition-colors duration-200"
             style={{ border: '1px solid var(--border)' }}
           >
-            <span
-              className="mono mt-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-              style={{
-                background: 'var(--surface-strong)',
-                color: 'var(--accent)',
-              }}
-            >
-              {p.num}
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-bold sm:text-sm" style={{ color: 'var(--ink)' }}>
-                <Icon className="size-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                <span className="truncate">{p.title}</span>
-              </div>
-              <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+            <div className="flex items-center justify-between">
+              <span
+                className="mono text-[11px] font-bold tracking-[0.16em]"
+                style={{ color: 'var(--accent)' }}
+              >
+                {p.num}
+              </span>
+              <Icon className="size-4" style={{ color: 'var(--accent)' }} />
+            </div>
+
+            <div className="mt-4">
+              <h2 className="display text-sm font-bold tracking-tight sm:text-base" style={{ color: 'var(--ink)' }}>
+                {p.title}
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed sm:text-[13px]" style={{ color: 'var(--muted)' }}>
                 {p.desc}
               </p>
             </div>
