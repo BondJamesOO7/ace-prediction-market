@@ -22,11 +22,12 @@ export function RoadmapModal() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           onClick={() => setOpen(false)}
         >
           <div
-            className="glass max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 sm:p-7 shadow-2xl"
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl sm:p-7"
+            style={{ background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--border-strong)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-6 flex items-center justify-between gap-4">
@@ -42,8 +43,8 @@ export function RoadmapModal() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close roadmap"
-                className="glass-inner flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/15"
-                style={{ color: 'var(--muted)' }}
+                className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                style={{ background: 'var(--surface-strong)', color: 'var(--muted)' }}
               >
                 <X className="size-5" />
               </button>
@@ -51,7 +52,11 @@ export function RoadmapModal() {
 
             <div className="space-y-4">
               {copy.phases.map((p) => (
-                <div key={p.phase} className="glass-inner rounded-2xl p-5">
+                <div
+                  key={p.phase}
+                  className="rounded-2xl p-5"
+                  style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}
+                >
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span
                       className="text-xs font-bold uppercase tracking-wider"
@@ -70,7 +75,7 @@ export function RoadmapModal() {
                     {p.status === 'active' && <Clock className="size-4" style={{ color: 'var(--accent)' }} />}
                     {p.status === 'upcoming' && <Circle className="size-4" style={{ color: 'var(--subtle)' }} />}
                   </div>
-                  <h3 className="display text-base sm:text-lg font-bold" style={{ color: 'var(--ink)' }}>
+                  <h3 className="display text-base font-bold sm:text-lg" style={{ color: 'var(--ink)' }}>
                     {p.title}
                   </h3>
                   <ul className="mt-2.5 space-y-2 text-sm leading-relaxed" style={{ color: 'var(--ink-2)' }}>
