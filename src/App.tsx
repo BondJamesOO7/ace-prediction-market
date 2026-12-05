@@ -9,6 +9,7 @@ import { HowItWorksModal } from './components/HowItWorksModal'
 import { LanguageSelector } from './components/LanguageSelector'
 import { LiveMarketData } from './components/LiveMarketData'
 import { MarketCard } from './components/MarketCard'
+import { MobileAppModal } from './components/MobileAppModal'
 import { RoadmapModal } from './components/RoadmapModal'
 import { ThemeToggle } from './components/ThemeToggle'
 import { TodayMarketsSheet } from './components/TodayMarketsSheet'
@@ -355,6 +356,7 @@ export default function App() {
           <RoadmapModal />
           <HowItWorksModal />
           <ThemeToggle />
+          <MobileAppModal />
           <LanguageSelector />
           <ConnectKitButton />
         </div>
