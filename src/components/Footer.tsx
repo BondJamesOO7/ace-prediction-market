@@ -15,17 +15,18 @@ export function Footer() {
         >
           <div className="flex flex-col items-center gap-1 md:items-start">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#0052FF]" />
+              <span className="h-2 w-2 rounded-full bg-[#0052FF]" />
               <span>
-                Powered by <strong style={{ color: "var(--ink)" }}>{ARC_CHAIN.name}</strong> · Parimutuel Prediction Engine
+                <strong style={{ color: "var(--ink)" }}>Ace</strong> · Precision USDC Forecasting on{" "}
+                <strong style={{ color: "var(--ink)" }}>{ARC_CHAIN.name}</strong>
               </span>
             </div>
-            <span>5% Protocol Fee · 3-Day Refund Guarantee</span>
+            <span>Non-custodial parimutuel pools · 5% protocol fee · 72h automatic refund guarantee</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <span>
-              Created by <strong style={{ color: "var(--ink)" }}>JamesBondOO7</strong>
+              Built by <strong style={{ color: "var(--ink)" }}>JamesBondOO7</strong>
             </span>
 
             <span style={{ color: "var(--border)" }}>|</span>
