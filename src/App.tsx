@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ChevronDown, Loader2, Search, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, Search, TriangleAlert, X } from 'lucide-react'
 import { AceLogo } from './components/AceLogo'
 import { BetSheet } from './components/BetSheet'
 import { CreateSheet } from './components/CreateSheet'
@@ -393,7 +393,7 @@ export default function App() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleSelectCategory(c.id)}
-                  className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tracking-wide transition-colors sm:text-sm"
+                  className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tracking-wide transition-all duration-200 active:scale-95 sm:text-sm"
                   style={{
                     background: isSelected ? 'var(--surface-strong)' : 'transparent',
                     color: isSelected ? 'var(--accent)' : 'var(--muted)',
@@ -412,7 +412,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectAsset('all')}
-                className="flex min-h-10 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm"
+                className="flex min-h-10 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 sm:text-sm"
                 style={{
                   background: selectedAsset === 'all' ? 'var(--accent)' : 'var(--surface)',
                   color: selectedAsset === 'all' ? 'var(--accent-ink)' : 'var(--ink)',
@@ -432,7 +432,7 @@ export default function App() {
                     key={asset.id}
                     type="button"
                     onClick={() => handleSelectAsset(asset.id)}
-                    className="flex min-h-10 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm"
+                    className="flex min-h-10 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 sm:text-sm"
                     style={{
                       background: isSelected ? 'var(--accent)' : 'var(--surface)',
                       color: isSelected ? 'var(--accent-ink)' : 'var(--ink)',
@@ -466,7 +466,7 @@ export default function App() {
               }}
               placeholder="Search markets..."
               aria-label="Search markets"
-              className="h-10 w-full rounded-full pl-10 pr-9 text-sm outline-none transition-colors"
+              className="h-10 w-full rounded-full pl-10 pr-9 text-sm outline-none transition-all duration-200"
               style={{ background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--border)' }}
             />
             {search && (
@@ -494,7 +494,7 @@ export default function App() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleSelectFilter(f.id)}
-                  className="flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors"
+                  className="flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-200 active:scale-95"
                   style={{
                     background: isSelected ? 'var(--accent)' : 'var(--surface)',
                     color: isSelected ? 'var(--accent-ink)' : 'var(--ink-2)',
@@ -512,10 +512,31 @@ export default function App() {
               )
             })}
           </div>
-
           {isLoading && (
-            <div className="glass flex items-center justify-center gap-2 rounded-3xl p-10 text-sm" style={{ color: 'var(--muted)' }}>
-              <Loader2 className="size-4 animate-spin" /> Loading markets from {ARC_CHAIN.name}...
+            <div className="space-y-4" aria-busy="true">
+              <p className="sr-only">Loading markets from {ARC_CHAIN.name}...</p>
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="glass animate-pulse space-y-4 rounded-3xl p-6"
+                  style={{ border: '1px solid var(--border)' }}
+                  aria-hidden="true"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="h-5 w-24 rounded-full" style={{ background: 'var(--surface-strong)' }} />
+                    <div className="h-4 w-32 rounded-full" style={{ background: 'var(--surface-strong)' }} />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-6 w-4/5 rounded-xl" style={{ background: 'var(--surface-strong)' }} />
+                    <div className="h-6 w-2/5 rounded-xl" style={{ background: 'var(--surface-strong)' }} />
+                  </div>
+                  <div className="h-3 w-full rounded-full" style={{ background: 'var(--surface-strong)' }} />
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="h-12 rounded-2xl" style={{ background: 'var(--surface-strong)' }} />
+                    <div className="h-12 rounded-2xl" style={{ background: 'var(--surface-strong)' }} />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -544,16 +565,17 @@ export default function App() {
 
           <div className="space-y-4">
             {visible.map((m) => (
-              <MarketCard
-                key={m.id}
-                data={m}
-                allMarkets={markets}
-                now={now}
-                owner={owner}
-                onBet={(market, isYes) => setBet({ market, isYes })}
-                onChanged={refetchAll}
-                onHidden={(id) => setHiddenIds((prev) => new Set([...prev, id]))}
-              />
+              <div key={m.id} className="transition-transform duration-200 hover:-translate-y-0.5">
+                <MarketCard
+                  data={m}
+                  allMarkets={markets}
+                  now={now}
+                  owner={owner}
+                  onBet={(market, isYes) => setBet({ market, isYes })}
+                  onChanged={refetchAll}
+                  onHidden={(id) => setHiddenIds((prev) => new Set([...prev, id]))}
+                />
+              </div>
             ))}
           </div>
 
@@ -562,7 +584,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
-                className="glass-inner inline-flex min-h-11 items-center gap-2 rounded-2xl px-6 text-sm font-bold transition-colors hover:bg-white/10"
+                className="glass-inner inline-flex min-h-11 items-center gap-2 rounded-2xl px-6 text-sm font-bold transition-all duration-200 hover:bg-white/10 active:scale-95"
                 style={{ color: 'var(--ink)', border: '1px solid var(--border-strong)' }}
               >
                 <span>Load more markets ({visibleAll.length - visible.length} remaining)</span>
@@ -597,4 +619,3 @@ export default function App() {
     </div>
   )
 }
-
