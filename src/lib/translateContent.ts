@@ -48,6 +48,11 @@ export function translateMarketQuestion(question: string, locale: Locale): strin
     return CLOSE_ABOVE[locale](aboveMatch[1], aboveMatch[2], aboveMatch[3])
   }
 
+  const higherMatch = trimmed.match(/^Will\s+(.+?)\s+close\s+higher\s+(?:on|by)\s+(.+?)\s+than\s+(\$[0-9,.\w]+)\??$/i)
+  if (higherMatch) {
+    return CLOSE_ABOVE[locale](higherMatch[1], higherMatch[3], higherMatch[2])
+  }
+
   const belowMatch = trimmed.match(/^Will\s+(.+?)\s+close\s+below\s+(\$[0-9,.\w]+)\s+(?:on|by)\s+(.+?)\??$/i)
   if (belowMatch) {
     return CLOSE_BELOW[locale](belowMatch[1], belowMatch[2], belowMatch[3])
