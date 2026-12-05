@@ -68,15 +68,14 @@ function buildCandidates(prices: Record<string, number>, existing: MarketView[])
     const spot = prices[item.symbol]
     if (!spot || spot <= 0) continue
 
-    const target = spot * 1.01
-    const formattedPrice = `$${target.toLocaleString('en-US', {
+    const formattedPrice = `$${spot.toLocaleString('en-US', {
       minimumFractionDigits: item.decimals,
       maximumFractionDigits: item.decimals,
     })}`
 
     const question = item.isEquity
-      ? `Will ${item.label} close above ${formattedPrice} on ${equityDateStr} at 21:00 UTC?`
-      : `Will ${item.label} close above ${formattedPrice} on ${cryptoDateStr} at 00:00 UTC?`
+      ? `Will ${item.label} close higher on ${equityDateStr} at 21:00 UTC than ${formattedPrice}?`
+      : `Will ${item.label} close higher on ${cryptoDateStr} at 00:00 UTC than ${formattedPrice}?`
 
     if (openQuestions.has(question.toLowerCase())) continue
 
@@ -242,7 +241,7 @@ function TodayMarketsForm({
       <div className="glass-inner rounded-2xl p-3 text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
         <div className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--accent)' }}>
           <CalendarClock className="size-3.5" />
-          <span>Smart Daily Schedule (BRT / UTC)</span>
+          <span>50/50 Daily Up/Down Schedule (BRT / UTC)</span>
         </div>
         <p className="mt-1">
           • <strong>Crypto &amp; RWA (24/7):</strong> Bets close <strong>19:00 BRT</strong> · Result at{' '}
