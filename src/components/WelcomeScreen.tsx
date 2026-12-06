@@ -22,7 +22,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-5xl flex-col justify-between px-4 py-8">
+    <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between px-4 py-5 sm:px-8 sm:py-6">
       {entering && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-300"
@@ -30,24 +30,24 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         >
           <div className="relative flex items-center justify-center">
             <span
-              className="absolute size-36 animate-ping rounded-full opacity-20"
+              className="absolute size-44 animate-ping rounded-full opacity-20"
               style={{ background: 'var(--accent)' }}
             />
-            <AceLogo className="relative z-10 animate-pulse drop-shadow-2xl" style={{ width: 112, height: 112 }} />
+            <AceLogo className="relative z-10 animate-pulse drop-shadow-2xl" style={{ width: 132, height: 132 }} />
           </div>
 
           <p
-            className="display mt-6 text-lg font-extrabold uppercase tracking-[0.22em]"
+            className="display mt-6 text-xl font-extrabold uppercase tracking-[0.22em]"
             style={{ color: 'var(--ink)' }}
           >
             Ace Prediction Market
           </p>
-          <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: 'var(--accent)' }}>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: 'var(--accent)' }}>
             Syncing live USDC pools on Base...
           </p>
 
           <div
-            className="mt-5 h-1.5 w-56 overflow-hidden rounded-full"
+            className="mt-5 h-2 w-64 overflow-hidden rounded-full"
             style={{ background: 'var(--surface-strong)' }}
           >
             <div
@@ -68,62 +68,67 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <MobileAppModal platform="android" />
-
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageSelector />
-          <MobileAppModal platform="ios" />
-        </div>
-      </div>
+      <header className="flex items-center justify-end gap-2.5">
+        <ThemeToggle />
+        <LanguageSelector />
+      </header>
 
       <main
-        className="my-auto flex flex-col items-center py-8 text-center transition-all duration-500"
+        className="my-auto py-4 transition-all duration-500"
         style={{
           opacity: entering ? 0 : 1,
           transform: entering ? 'scale(0.97)' : 'scale(1)',
         }}
       >
-        <div className="mb-4 flex flex-col items-center">
-          <AceLogo className="mb-4 drop-shadow-md" style={{ width: 120, height: 120 }} />
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+          <div className="order-2 flex justify-center lg:order-1">
+            <MobileAppModal platform="android" variant="showcase" />
+          </div>
 
-          <span
-            className="mb-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em]"
-            style={{
-              background: 'var(--surface-strong)',
-              color: 'var(--accent)',
-              border: '1px solid var(--border-strong)',
-            }}
-          >
-            Precision Forecasting · Base Network
-          </span>
+          <div className="order-1 flex flex-col items-center text-center lg:order-2">
+            <AceLogo className="mb-4 drop-shadow-xl" style={{ width: 128, height: 128 }} />
 
-          <h1
-            className="display text-balance text-4xl font-extrabold tracking-tight sm:text-6xl"
-            style={{ color: 'var(--ink)' }}
-          >
-            Ace Prediction Market
-          </h1>
+            <span
+              className="mb-2.5 rounded-full px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
+              style={{
+                background: 'var(--surface-strong)',
+                color: 'var(--accent)',
+                border: '1px solid var(--border-strong)',
+              }}
+            >
+              Precision Forecasting · Base Network
+            </span>
+
+            <h1
+              className="display text-balance text-4xl font-extrabold tracking-tight sm:text-6xl"
+              style={{ color: 'var(--ink)' }}
+            >
+              Ace Prediction Market
+            </h1>
+
+            <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
+              Named after an unreturnable serve — precision peer-to-peer USDC prediction pools enforced by code, with zero house edge.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={entering}
+              className="btn-primary group mt-6 inline-flex min-h-14 items-center gap-3 rounded-full px-11 text-base font-bold uppercase tracking-[0.18em] shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70"
+            >
+              <span>Enter</span>
+              <ArrowRight className="size-5 transition-transform group-hover:translate-x-1.5" />
+            </button>
+          </div>
+
+          <div className="order-3 flex justify-center">
+            <MobileAppModal platform="ios" variant="showcase" />
+          </div>
         </div>
-
-        <p className="mt-3 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
-          Named after an unreturnable serve — precision peer-to-peer USDC prediction pools enforced by code, with zero house edge.
-        </p>
 
         <div className="mt-8 w-full text-left">
           <TrustBar />
         </div>
-
-        <button
-          type="button"
-          onClick={handleStart}
-          disabled={entering}
-          className="btn-primary group mt-8 inline-flex min-h-14 items-center gap-3 rounded-full px-10 text-base font-bold uppercase tracking-[0.16em] shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70"
-        >
-          <span>Enter</span>
-          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
-        </button>
       </main>
 
       <footer className="text-center text-xs" style={{ color: 'var(--subtle)' }}>
