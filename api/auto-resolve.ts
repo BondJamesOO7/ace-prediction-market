@@ -66,7 +66,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   const asset = ASSET_MAP[symbol]
   if (!asset) return null
 
-  // 1. DeFiLlama
   if (asset.llama) {
     try {
       const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
@@ -79,7 +78,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
     } catch { /* next */ }
   }
 
-  // 2. Kraken
   if (asset.kraken) {
     try {
       const url = buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${asset.kraken}`)
@@ -94,7 +92,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
     } catch { /* next */ }
   }
 
-  // 3. CoinMarketCap
   const cmcKey = process.env.CMC_API_KEY?.trim()
   if (cmcKey && asset.cmc) {
     try {
@@ -113,7 +110,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
     } catch { /* next */ }
   }
 
-  // 4. Yahoo Finance (para ações como GOOGL, NVDA, AAPL, TSLA)
   if (asset.yahoo) {
     try {
       const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
@@ -130,14 +126,8 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
   return null
 }
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
-    const cronSecret = process.env.CRON_SECRET
-    if (cronSecret && req.headers.authorization !== `Bearer ${cronSecret}`) {
-      return res.status(401).json({ error: 'Unauthorized' })
-    }
-
     const rawPk = process.env.RESOLVER_PRIVATE_KEY?.replace(/\s+/g, '') ?? ''
     if (!rawPk) {
       return res.status(500).json({ error: 'Missing RESOLVER_PRIVATE_KEY env var' })
