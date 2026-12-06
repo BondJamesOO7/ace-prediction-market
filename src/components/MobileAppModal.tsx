@@ -165,63 +165,62 @@ const MOBILE_COPY: Record<Locale, MobileCopy> = {
     androidDesc: 'Tippen Sie auf Menü ⋮ -> App installieren.',
   },
 }
-
 function Phone3DMockup({ side }: { side: 'android' | 'ios' }) {
   const isAndroid = side === 'android'
 
   return (
-    <div style={{ perspective: '900px' }} className="select-none">
+    <div style={{ perspective: '1000px' }} className="select-none">
       <div
-        className="relative h-[270px] w-[138px] transition-transform duration-500 group-hover:scale-105"
+        className="relative h-[300px] w-[158px] transition-transform duration-500 group-hover:scale-[1.03]"
         style={{
-          borderRadius: isAndroid ? '18px' : '28px',
+          borderRadius: isAndroid ? '20px' : '32px',
           background: isAndroid
-            ? 'linear-gradient(145deg, #64748b 0%, #1e293b 35%, #090d16 100%)'
-            : 'linear-gradient(145deg, #f8fafc 0%, #94a3b8 40%, #334155 100%)',
-          padding: '4px',
+            ? 'linear-gradient(145deg, #64748b 0%, #1e293b 40%, #090d16 100%)'
+            : 'linear-gradient(145deg, #ffffff 0%, #94a3b8 45%, #334155 100%)',
+          padding: '4.5px',
           transform: isAndroid
-            ? 'rotateY(22deg) rotateX(4deg) rotateZ(-2deg)'
-            : 'rotateY(-22deg) rotateX(4deg) rotateZ(2deg)',
+            ? 'rotateY(20deg) rotateX(3deg)'
+            : 'rotateY(-20deg) rotateX(3deg)',
           boxShadow: isAndroid
-            ? '-18px 24px 42px rgba(2, 6, 23, 0.55), inset 0 1px 1px rgba(255,255,255,0.45)'
-            : '18px 24px 42px rgba(15, 23, 42, 0.35), inset 0 1px 1px rgba(255,255,255,0.85)',
+            ? '-16px 24px 44px rgba(2, 6, 23, 0.45), inset 0 1px 1px rgba(255,255,255,0.45)'
+            : '16px 24px 44px rgba(15, 23, 42, 0.25), inset 0 1px 1px rgba(255,255,255,0.9)',
         }}
       >
         <div
-          className="relative flex h-full w-full flex-col justify-between overflow-hidden px-2.5 pb-2 pt-2.5 text-left"
+          className="relative flex h-full w-full flex-col justify-between overflow-hidden px-3 pb-2.5 pt-3 text-left"
           style={{
-            borderRadius: isAndroid ? '14px' : '24px',
+            borderRadius: isAndroid ? '16px' : '28px',
             background: isAndroid
-              ? 'linear-gradient(180deg, #0b1630 0%, #070e20 100%)'
-              : 'linear-gradient(180deg, #ffffff 0%, #f1f5ff 100%)',
+              ? 'linear-gradient(180deg, #0b1630 0%, #060c1c 100%)'
+              : 'linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%)',
             color: isAndroid ? '#f8fafc' : '#0f172a',
           }}
         >
-          <div className="flex items-center justify-between text-[7px] font-bold opacity-75">
+          <div className="flex items-center justify-between text-[8px] font-bold opacity-75">
             <span>{isAndroid ? '11:30' : '9:41'}</span>
             {isAndroid ? (
-              <span className="size-2 rounded-full bg-black ring-1 ring-slate-600" />
+              <span className="size-2.5 rounded-full bg-black ring-1 ring-slate-600" />
             ) : (
-              <span className="h-2.5 w-10 rounded-full bg-black" />
+              <span className="h-3 w-12 rounded-full bg-black" />
             )}
             <span>5G</span>
           </div>
 
-          <div className="mt-1 flex items-center justify-between">
-            <div className="flex items-center gap-1">
-              <span className="flex size-3.5 items-center justify-center rounded-full bg-[#0052ff] text-[7px] font-black text-white">
+          <div className="mt-1.5 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <span className="flex size-4 items-center justify-center rounded-full bg-[#0052ff] text-[8px] font-black text-white">
                 A
               </span>
-              <span className="text-[9px] font-extrabold tracking-tight">Ace</span>
+              <span className="text-[10px] font-extrabold tracking-tight">Ace</span>
             </div>
-            <span className="rounded-full bg-[#0052ff]/15 px-1.5 py-0.5 text-[6.5px] font-bold text-[#3b82f6]">
+            <span className="rounded-full bg-[#0052ff]/15 px-1.5 py-0.5 text-[7px] font-bold text-[#3b82f6]">
               LIVE
             </span>
           </div>
 
-          <div className="mt-1">
-            <p className="text-[6.5px] font-semibold uppercase tracking-wider opacity-60">BTC / USDC Pool</p>
-            <div className="relative mt-0.5 h-16 w-full overflow-hidden rounded-lg border border-blue-500/20 bg-blue-500/5 p-1">
+          <div className="mt-1.5">
+            <p className="text-[7px] font-semibold uppercase tracking-wider opacity-60">Prediction Chart</p>
+            <div className="relative mt-1 h-20 w-full overflow-hidden rounded-xl border border-blue-500/20 bg-blue-500/5 p-1.5">
               <svg viewBox="0 0 120 48" className="h-full w-full overflow-visible">
                 <defs>
                   <linearGradient id={`chartFill-${side}`} x1="0" y1="0" x2="0" y2="1">
@@ -237,39 +236,45 @@ function Phone3DMockup({ side }: { side: 'android' | 'ios' }) {
                   d="M0,36 Q18,30 30,33 T60,20 T90,24 T120,8"
                   fill="none"
                   stroke="#3b82f6"
-                  strokeWidth="2"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                 />
-                <circle cx="120" cy="8" r="2.5" fill="#60a5fa" />
+                <circle cx="120" cy="8" r="2.8" fill="#60a5fa" />
               </svg>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
             <div
-              className="rounded-lg p-1.5"
-              style={{ background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff', border: '1px solid rgba(59,130,246,0.18)' }}
+              className="rounded-xl p-1.5"
+              style={{
+                background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff',
+                border: '1px solid rgba(59,130,246,0.2)',
+              }}
             >
-              <p className="text-[8px] font-extrabold tabular-nums">64.8%</p>
-              <span className="inline-block rounded bg-emerald-500/20 px-1 text-[6px] font-bold text-emerald-400">
-                YES +18%
+              <p className="text-[9px] font-extrabold tabular-nums">40.865</p>
+              <span className="inline-block rounded bg-emerald-500/20 px-1 text-[6.5px] font-bold text-emerald-500">
+                +47%
               </span>
             </div>
             <div
-              className="rounded-lg p-1.5"
-              style={{ background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff', border: '1px solid rgba(59,130,246,0.18)' }}
+              className="rounded-xl p-1.5"
+              style={{
+                background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff',
+                border: '1px solid rgba(59,130,246,0.2)',
+              }}
             >
-              <p className="text-[8px] font-extrabold tabular-nums">35.2%</p>
-              <span className="inline-block rounded bg-rose-500/20 px-1 text-[6px] font-bold text-rose-400">
-                NO -12%
+              <p className="text-[9px] font-extrabold tabular-nums">36.775</p>
+              <span className="inline-block rounded bg-rose-500/20 px-1 text-[6.5px] font-bold text-rose-500">
+                +17%
               </span>
             </div>
           </div>
 
           <div className="mt-1 flex items-center justify-around border-t border-slate-500/20 pt-1.5">
             <span className="size-2 rounded-full bg-slate-400/50" />
-            <span className="flex size-4 items-center justify-center rounded-full bg-[#0052ff] text-[8px] font-bold text-white shadow">
-              +
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#0052ff] text-[9px] font-bold text-white shadow">
+              →
             </span>
             <span className="size-2 rounded-full bg-slate-400/50" />
           </div>
@@ -303,7 +308,6 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
     window.addEventListener('beforeinstallprompt', handler)
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
-
   const handleInstallAndroid = async () => {
     if (!deferredPrompt) return
     await deferredPrompt.prompt()
@@ -330,19 +334,22 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
           onClick={() => setOpen(true)}
           aria-label={buttonLabel}
           title={buttonLabel}
-          className="group relative flex flex-col items-center gap-2 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1.5"
+          className="group relative flex flex-col items-center gap-3 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1"
         >
-          <div
-            className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
-            style={{ background: 'var(--accent)' }}
-          />
-          <Phone3DMockup side={platform === 'ios' ? 'ios' : 'android'} />
           <span
-            className="glass-inner relative z-30 -mt-3 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide shadow-md transition-colors group-hover:border-[var(--accent)]"
+            className="glass-inner inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide shadow-sm transition-colors group-hover:border-[var(--accent)]"
             style={{ color: 'var(--ink)' }}
           >
-            {buttonLabel}
+            <Download className="size-3.5" style={{ color: 'var(--accent)' }} />
+            <span>{buttonLabel}</span>
           </span>
+          <div className="relative">
+            <div
+              className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
+              style={{ background: 'var(--accent)' }}
+            />
+            <Phone3DMockup side={platform === 'ios' ? 'ios' : 'android'} />
+          </div>
         </button>
       ) : (
         <button
@@ -467,4 +474,3 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
     </>
   )
 }
-
