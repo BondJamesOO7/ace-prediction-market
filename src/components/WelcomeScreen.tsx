@@ -22,7 +22,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between px-4 py-5 sm:px-8 sm:py-6">
+    <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between px-4 py-4 sm:px-8 sm:py-6">
       {entering && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-300"
@@ -68,28 +68,28 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         </div>
       )}
 
-      <header className="flex items-center justify-end gap-2.5">
+      <header className="relative z-30 flex items-center justify-end gap-2.5">
         <ThemeToggle />
         <LanguageSelector />
       </header>
 
       <main
-        className="my-auto py-4 transition-all duration-500"
+        className="my-auto flex flex-col items-center py-2 transition-all duration-500"
         style={{
           opacity: entering ? 0 : 1,
           transform: entering ? 'scale(0.97)' : 'scale(1)',
         }}
       >
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
           <div className="order-2 flex justify-center lg:order-1">
             <MobileAppModal platform="android" variant="showcase" />
           </div>
 
           <div className="order-1 flex flex-col items-center text-center lg:order-2">
-            <AceLogo className="mb-4 drop-shadow-xl" style={{ width: 128, height: 128 }} />
+            <AceLogo className="mb-3 drop-shadow-xl" style={{ width: 112, height: 112 }} />
 
             <span
-              className="mb-2.5 rounded-full px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
+              className="mb-2 rounded-full px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
               style={{
                 background: 'var(--surface-strong)',
                 color: 'var(--accent)',
@@ -106,19 +106,9 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
               Ace Prediction Market
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
+            <p className="mt-2.5 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
               Named after an unreturnable serve — precision peer-to-peer USDC prediction pools enforced by code, with zero house edge.
             </p>
-
-            <button
-              type="button"
-              onClick={handleStart}
-              disabled={entering}
-              className="btn-primary group mt-6 inline-flex min-h-14 items-center gap-3 rounded-full px-11 text-base font-bold uppercase tracking-[0.18em] shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70"
-            >
-              <span>Enter</span>
-              <ArrowRight className="size-5 transition-transform group-hover:translate-x-1.5" />
-            </button>
           </div>
 
           <div className="order-3 flex justify-center">
@@ -126,9 +116,19 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           </div>
         </div>
 
-        <div className="mt-8 w-full text-left">
+        <div className="relative z-20 mt-4 w-full text-left lg:-mt-10">
           <TrustBar />
         </div>
+
+        <button
+          type="button"
+          onClick={handleStart}
+          disabled={entering}
+          className="btn-primary group relative z-30 mt-7 inline-flex min-h-14 items-center gap-3 rounded-full px-12 text-base font-bold uppercase tracking-[0.18em] shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70"
+        >
+          <span>Enter</span>
+          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1.5" />
+        </button>
       </main>
 
       <footer className="text-center text-xs" style={{ color: 'var(--subtle)' }}>
@@ -137,3 +137,4 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
     </div>
   )
 }
+
