@@ -98,7 +98,6 @@ const ASSET_SUBFILTERS: AssetSubFilter[] = [
       </svg>
     ),
   },
-
   {
     id: 'paxg',
     name: 'PAXG (Gold)',
@@ -212,6 +211,7 @@ export default function App() {
   const [creatingToday, setCreatingToday] = useState(false)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
   const lastDailyRefreshDay = useRef<string>('')
+  const lastAutoResolveAt = useRef<number>(0)
   const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set(HIDDEN_MARKET_IDS))
 
   const enterApp = () => {
@@ -231,6 +231,25 @@ export default function App() {
       })
       .catch(() => {})
   }, [])
+  const awaitingSignature = markets
+    .filter((m) => !hiddenIds.has(m.id + 1) && getStatus(m, now) === 'awaiting')
+    .map((m) => m.id)
+    .join(',')
+
+  useEffect(() => {
+    if (!awaitingSignature) return
+    if (Date.now() - lastAutoResolveAt.current < 120_000) return
+    lastAutoResolveAt.current = Date.now()
+
+    fetch('/api/auto-resolve')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { resolvedCount?: number } | null) => {
+        if ((data?.resolvedCount ?? 0) > 0) {
+          refetchAll()
+        }
+      })
+      .catch(() => {})
+  }, [awaitingSignature, refetchAll])
 
   useEffect(() => {
     const d = new Date(now * 1000)
@@ -238,17 +257,16 @@ export default function App() {
     const utcMinute = d.getUTCMinutes()
     const utcDayKey = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`
 
-    if (utcHour === 0 && utcMinute >= 5 && lastDailyRefreshDay.current !== utcDayKey) {
+    if (utcHour === 0 && utcMinute >= 2 && lastDailyRefreshDay.current !== utcDayKey) {
       lastDailyRefreshDay.current = utcDayKey
       refetchAll()
       return
     }
 
-    const hasAwaiting = markets.some((m) => getStatus(m, now) === 'awaiting')
-    if (hasAwaiting && utcHour === 0 && utcMinute <= 15 && now % 15 === 0) {
+    if (awaitingSignature && now % 20 === 0) {
       refetchAll()
     }
-  }, [now, markets, refetchAll])
+  }, [now, awaitingSignature, refetchAll])
 
   function handleSelectCategory(nextCategory: Category) {
     setCategory(nextCategory)
@@ -383,7 +401,6 @@ export default function App() {
         />
 
         <main>
-
           <div className="mb-3 flex gap-1.5 overflow-x-auto border-b pb-2.5" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label="Market categories">
             {CATEGORIES.map((c) => {
               const isSelected = category === c.id
