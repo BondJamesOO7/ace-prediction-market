@@ -165,78 +165,93 @@ const MOBILE_COPY: Record<Locale, MobileCopy> = {
     androidDesc: 'Tippen Sie auf Menü ⋮ -> App installieren.',
   },
 }
-function IphoneDeviceIcon({ className = 'h-24 w-12' }: { className?: string }) {
+function IphoneDeviceIcon({ className = 'h-60 w-32' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 96" fill="none" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 110 216" fill="none" aria-hidden="true" className={className}>
       <defs>
-        <linearGradient id="aceIp17Frame" x1="0" y1="0" x2="48" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#94A3B8" />
-          <stop offset="50%" stopColor="#1E293B" />
-          <stop offset="100%" stopColor="#64748B" />
+        <linearGradient id="ipShowcaseFrame" x1="0" y1="0" x2="110" y2="216" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#CBD5E1" />
+          <stop offset="45%" stopColor="#334155" />
+          <stop offset="100%" stopColor="#94A3B8" />
         </linearGradient>
-        <linearGradient id="aceIp17Screen" x1="3" y1="3" x2="45" y2="93" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#071947" />
-          <stop offset="50%" stopColor="#05102E" />
-          <stop offset="100%" stopColor="#03091A" />
+        <linearGradient id="ipShowcaseScreen" x1="6" y1="6" x2="104" y2="210" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="60%" stopColor="#F4F8FF" />
+          <stop offset="100%" stopColor="#E6EEFF" />
         </linearGradient>
       </defs>
-      <rect x="1.5" y="1.5" width="45" height="93" rx="11" fill="url(#aceIp17Frame)" stroke="#CBD5E1" strokeWidth="1.2" />
-      <rect x="3.8" y="3.8" width="40.4" height="88.4" rx="9" fill="url(#aceIp17Screen)" />
-      <rect x="16" y="6.8" width="16" height="3.8" rx="1.9" fill="#020617" />
-      <circle cx="28.5" cy="8.7" r="0.9" fill="#38BDF8" />
-      <circle cx="24" cy="21" r="6.5" fill="#0052FF" stroke="#93C5FD" strokeWidth="1" />
-      <polygon points="24,16.5 27.5,24.5 20.5,24.5" fill="#FFFFFF" />
-      <rect x="13" y="30" width="22" height="2" rx="1" fill="#3B82F6" fillOpacity="0.6" />
-      <rect x="9" y="34" width="30" height="3.2" rx="1.5" fill="#FFFFFF" />
-      <rect x="12" y="39.5" width="24" height="2" rx="1" fill="#94A3B8" />
-      <rect x="7" y="45" width="10.5" height="15" rx="2.2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="18.75" y="45" width="10.5" height="15" rx="2.2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="30.5" y="45" width="10.5" height="15" rx="2.2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="12" y="66" width="24" height="7" rx="3.5" fill="#0052FF" />
-      <rect x="18" y="68.8" width="12" height="1.5" rx="0.75" fill="#FFFFFF" />
-      <rect x="17" y="88" width="14" height="1.6" rx="0.8" fill="#E2E8F0" fillOpacity="0.85" />
+      <rect x="2" y="2" width="106" height="212" rx="24" fill="url(#ipShowcaseFrame)" stroke="#E2E8F0" strokeWidth="2" />
+      <rect x="6.5" y="6.5" width="97" height="203" rx="20" fill="url(#ipShowcaseScreen)" />
+      <rect x="38" y="13" width="34" height="8" rx="4" fill="#0F172A" />
+      <circle cx="65" cy="17" r="2" fill="#38BDF8" />
+      <circle cx="55" cy="40" r="11" fill="#0052FF" />
+      <polygon points="55,32 61,46 49,46" fill="#FFFFFF" />
+      <rect x="33" y="56" width="44" height="4" rx="2" fill="#DBEAFE" />
+      <rect x="22" y="64" width="66" height="6" rx="3" fill="#0F172A" />
+      <rect x="28" y="74" width="54" height="4" rx="2" fill="#64748B" />
+      <rect x="14" y="86" width="82" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
+      <rect x="20" y="93" width="46" height="4.5" rx="2.2" fill="#1E293B" />
+      <rect x="20" y="102" width="70" height="5" rx="2.5" fill="#E2E8F0" />
+      <rect x="20" y="102" width="42" height="5" rx="2.5" fill="#16A34A" />
+      <rect x="62" y="102" width="28" height="5" rx="2.5" fill="#DC2626" />
+      <rect x="20" y="112" width="32" height="7" rx="3.5" fill="#DCFCE7" />
+      <rect x="58" y="112" width="32" height="7" rx="3.5" fill="#FEE2E2" />
+      <rect x="14" y="130" width="82" height="32" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
+      <rect x="20" y="137" width="40" height="4" rx="2" fill="#334155" />
+      <rect x="20" y="146" width="56" height="4" rx="2" fill="#94A3B8" />
+      <rect x="28" y="172" width="54" height="14" rx="7" fill="#0052FF" />
+      <rect x="42" y="177.5" width="26" height="3" rx="1.5" fill="#FFFFFF" />
+      <rect x="39" y="201" width="32" height="3" rx="1.5" fill="#94A3B8" />
     </svg>
   )
 }
 
-function SamsungDeviceIcon({ className = 'h-24 w-12' }: { className?: string }) {
+function SamsungDeviceIcon({ className = 'h-60 w-32' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 96" fill="none" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 110 216" fill="none" aria-hidden="true" className={className}>
       <defs>
-        <linearGradient id="aceS25Frame" x1="0" y1="0" x2="48" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#CBD5E1" />
+        <linearGradient id="s25ShowcaseFrame" x1="0" y1="0" x2="110" y2="216" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#94A3B8" />
           <stop offset="50%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#64748B" />
+          <stop offset="100%" stopColor="#475569" />
         </linearGradient>
-        <linearGradient id="aceS25Screen" x1="3" y1="3" x2="45" y2="93" gradientUnits="userSpaceOnUse">
+        <linearGradient id="s25ShowcaseScreen" x1="6" y1="6" x2="104" y2="210" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#071947" />
-          <stop offset="50%" stopColor="#05102E" />
+          <stop offset="55%" stopColor="#05102E" />
           <stop offset="100%" stopColor="#03091A" />
         </linearGradient>
       </defs>
-      <rect x="1.5" y="1.5" width="45" height="93" rx="5" fill="url(#aceS25Frame)" stroke="#E2E8F0" strokeWidth="1.2" />
-      <rect x="3.3" y="3.3" width="41.4" height="89.4" rx="3.4" fill="url(#aceS25Screen)" />
-      <circle cx="24" cy="7.2" r="1.4" fill="#020617" stroke="#475569" strokeWidth="0.6" />
-      <circle cx="24" cy="20" r="6.5" fill="#0052FF" stroke="#93C5FD" strokeWidth="1" />
-      <polygon points="24,15.5 27.5,23.5 20.5,23.5" fill="#FFFFFF" />
-      <rect x="13" y="29" width="22" height="2" rx="1" fill="#3B82F6" fillOpacity="0.6" />
-      <rect x="9" y="33" width="30" height="3.2" rx="1.5" fill="#FFFFFF" />
-      <rect x="12" y="38.5" width="24" height="2" rx="1" fill="#94A3B8" />
-      <rect x="6.5" y="44" width="10.8" height="15" rx="2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="18.6" y="44" width="10.8" height="15" rx="2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="30.7" y="44" width="10.8" height="15" rx="2" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="0.6" />
-      <rect x="12" y="65" width="24" height="7" rx="3.5" fill="#0052FF" />
-      <rect x="18" y="67.8" width="12" height="1.5" rx="0.75" fill="#FFFFFF" />
-      <rect x="17.5" y="88.5" width="13" height="1.5" rx="0.75" fill="#E2E8F0" fillOpacity="0.85" />
+      <rect x="2" y="2" width="106" height="212" rx="11" fill="url(#s25ShowcaseFrame)" stroke="#CBD5E1" strokeWidth="2" />
+      <rect x="5.5" y="5.5" width="99" height="205" rx="8" fill="url(#s25ShowcaseScreen)" />
+      <circle cx="55" cy="14" r="3" fill="#020617" stroke="#475569" strokeWidth="1" />
+      <circle cx="55" cy="39" r="11" fill="#0052FF" stroke="#93C5FD" strokeWidth="1.2" />
+      <polygon points="55,31 61,45 49,45" fill="#FFFFFF" />
+      <rect x="33" y="55" width="44" height="4" rx="2" fill="#1E3A8A" />
+      <rect x="22" y="63" width="66" height="6" rx="3" fill="#FFFFFF" />
+      <rect x="28" y="73" width="54" height="4" rx="2" fill="#94A3B8" />
+      <rect x="14" y="85" width="82" height="38" rx="7" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="1.2" />
+      <rect x="20" y="92" width="46" height="4.5" rx="2.2" fill="#E2E8F0" />
+      <rect x="20" y="101" width="70" height="5" rx="2.5" fill="#1E293B" />
+      <rect x="20" y="101" width="42" height="5" rx="2.5" fill="#4ADE80" />
+      <rect x="62" y="101" width="28" height="5" rx="2.5" fill="#F87171" />
+      <rect x="20" y="111" width="32" height="7" rx="3.5" fill="#14532D" />
+      <rect x="58" y="111" width="32" height="7" rx="3.5" fill="#7F1D1D" />
+      <rect x="14" y="129" width="82" height="32" rx="7" fill="#0B1D4A" stroke="#1E3A8A" strokeWidth="1.2" />
+      <rect x="20" y="136" width="40" height="4" rx="2" fill="#CBD5E1" />
+      <rect x="20" y="145" width="56" height="4" rx="2" fill="#64748B" />
+      <rect x="28" y="171" width="54" height="14" rx="7" fill="#0052FF" />
+      <rect x="42" y="176.5" width="26" height="3" rx="1.5" fill="#FFFFFF" />
+      <rect x="40" y="202" width="30" height="3" rx="1.5" fill="#CBD5E1" fillOpacity="0.8" />
     </svg>
   )
 }
 
 interface MobileAppModalProps {
   platform?: 'android' | 'ios'
+  variant?: 'pill' | 'showcase'
 }
 
-export function MobileAppModal({ platform }: MobileAppModalProps) {
+export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalProps) {
   const { locale } = useLocale()
   const copy = MOBILE_COPY[locale] ?? MOBILE_COPY.en
   const [open, setOpen] = useState(false)
@@ -275,24 +290,45 @@ export function MobileAppModal({ platform }: MobileAppModalProps) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={buttonLabel}
-        title={buttonLabel}
-        className="glass-inner flex items-center gap-3.5 rounded-3xl px-4 py-2.5 text-sm font-bold transition-all hover:bg-white/15 active:scale-95 sm:text-base"
-        style={{ color: 'var(--ink)' }}
-      >
-        {platform === 'android' && <SamsungDeviceIcon className="h-24 w-12 shrink-0 drop-shadow-xl" />}
-        {platform === 'ios' && <IphoneDeviceIcon className="h-24 w-12 shrink-0 drop-shadow-xl" />}
-        {!platform && (
-          <span className="inline-flex items-center gap-1.5">
-            <SamsungDeviceIcon className="h-12 w-6 shrink-0" />
-            <IphoneDeviceIcon className="h-12 w-6 shrink-0" />
+      {variant === 'showcase' ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          className="group flex flex-col items-center gap-2.5 bg-transparent p-2 transition-transform duration-300 hover:-translate-y-1.5 hover:scale-105 active:scale-95"
+        >
+          <div className="relative">
+            <div
+              className="pointer-events-none absolute -inset-3 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-60"
+              style={{ background: 'var(--accent)' }}
+            />
+            {platform === 'android' ? (
+              <SamsungDeviceIcon className="relative z-10 h-56 w-28 -rotate-3 drop-shadow-2xl transition-transform duration-300 group-hover:rotate-0 lg:h-64 lg:w-32" />
+            ) : (
+              <IphoneDeviceIcon className="relative z-10 h-56 w-28 rotate-3 drop-shadow-2xl transition-transform duration-300 group-hover:rotate-0 lg:h-64 lg:w-32" />
+            )}
+          </div>
+          <span
+            className="glass-inner rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-colors group-hover:border-[var(--accent)]"
+            style={{ color: 'var(--ink)' }}
+          >
+            {buttonLabel}
           </span>
-        )}
-        <span className="text-left leading-snug">{buttonLabel}</span>
-      </button>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          className="glass-inner flex min-h-10 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-all hover:bg-white/15 active:scale-95 sm:text-sm"
+          style={{ color: 'var(--ink)' }}
+        >
+          <Smartphone className="size-4 shrink-0" style={{ color: 'var(--accent)' }} />
+          <span>{buttonLabel}</span>
+        </button>
+      )}
 
       {open && (
         <div
@@ -374,9 +410,8 @@ export function MobileAppModal({ platform }: MobileAppModalProps) {
                   border: platform === 'ios' ? '1px solid var(--accent)' : '1px solid var(--border)',
                 }}
               >
-                <p className="flex items-center gap-2 font-bold" style={{ color: 'var(--ink)' }}>
-                  <IphoneDeviceIcon className="h-10 w-5 shrink-0" />
-                  <span>{copy.iosTitle}</span>
+                <p className="font-bold" style={{ color: 'var(--ink)' }}>
+                  {copy.iosTitle}
                 </p>
                 <p className="mt-1 leading-relaxed" style={{ color: 'var(--muted)' }}>
                   <Share className="mr-1 inline size-3.5" />
@@ -390,9 +425,8 @@ export function MobileAppModal({ platform }: MobileAppModalProps) {
                   border: platform === 'android' ? '1px solid var(--accent)' : '1px solid var(--border)',
                 }}
               >
-                <p className="flex items-center gap-2 font-bold" style={{ color: 'var(--ink)' }}>
-                  <SamsungDeviceIcon className="h-10 w-5 shrink-0" />
-                  <span>{copy.androidTitle}</span>
+                <p className="font-bold" style={{ color: 'var(--ink)' }}>
+                  {copy.androidTitle}
                 </p>
                 <p className="mt-1 leading-relaxed" style={{ color: 'var(--muted)' }}>
                   {copy.androidDesc}
