@@ -12,10 +12,14 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-between px-4 py-8">
-      <div className="flex items-center justify-end gap-2">
-        <ThemeToggle />
-        <MobileAppModal />
-        <LanguageSelector />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <MobileAppModal platform="android" />
+
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageSelector />
+          <MobileAppModal platform="ios" />
+        </div>
       </div>
 
       <main className="my-auto flex flex-col items-center py-8 text-center">
