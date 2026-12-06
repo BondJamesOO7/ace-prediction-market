@@ -165,122 +165,81 @@ const MOBILE_COPY: Record<Locale, MobileCopy> = {
     androidDesc: 'Tippen Sie auf Menü ⋮ -> App installieren.',
   },
 }
-function Phone3DMockup({ side }: { side: 'android' | 'ios' }) {
-  const isAndroid = side === 'android'
+function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
+  const [cleanSrc, setCleanSrc] = useState<string>(src)
+
+  useEffect(() => {
+    let active = true
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth
+        const h = img.naturalHeight
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0)
+        const imgData = ctx.getImageData(0, 0, w, h)
+        const d = imgData.data
+        const visited = new Uint8Array(w * h)
+        const queue = new Int32Array(w * h)
+        let head = 0
+        let tail = 0
+
+        const isBg = (idx: number) => {
+          const p = idx * 4
+          return d[p] > 236 && d[p + 1] > 236 && d[p + 2] > 236
+        }
+
+        const push = (x: number, y: number) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return
+          const idx = y * w + x
+          if (visited[idx] || !isBg(idx)) return
+          visited[idx] = 1
+          queue[tail++] = idx
+        }
+
+        for (let x = 0; x < w; x++) {
+          push(x, 0)
+          push(x, h - 1)
+        }
+        for (let y = 0; y < h; y++) {
+          push(0, y)
+          push(w - 1, y)
+        }
+
+        while (head < tail) {
+          const idx = queue[head++]
+          d[idx * 4 + 3] = 0
+          const x = idx % w
+          const y = (idx - x) / w
+          push(x - 1, y)
+          push(x + 1, y)
+          push(x, y - 1)
+          push(x, y + 1)
+        }
+
+        ctx.putImageData(imgData, 0, 0)
+        if (active) setCleanSrc(canvas.toDataURL('image/png'))
+      } catch {
+        if (active) setCleanSrc(src)
+      }
+    }
+    img.src = src
+    return () => {
+      active = false
+    }
+  }, [src])
 
   return (
-    <div style={{ perspective: '1000px' }} className="select-none">
-      <div
-        className="relative h-[300px] w-[158px] transition-transform duration-500 group-hover:scale-[1.03]"
-        style={{
-          borderRadius: isAndroid ? '20px' : '32px',
-          background: isAndroid
-            ? 'linear-gradient(145deg, #64748b 0%, #1e293b 40%, #090d16 100%)'
-            : 'linear-gradient(145deg, #ffffff 0%, #94a3b8 45%, #334155 100%)',
-          padding: '4.5px',
-          transform: isAndroid
-            ? 'rotateY(20deg) rotateX(3deg)'
-            : 'rotateY(-20deg) rotateX(3deg)',
-          boxShadow: isAndroid
-            ? '-16px 24px 44px rgba(2, 6, 23, 0.45), inset 0 1px 1px rgba(255,255,255,0.45)'
-            : '16px 24px 44px rgba(15, 23, 42, 0.25), inset 0 1px 1px rgba(255,255,255,0.9)',
-        }}
-      >
-        <div
-          className="relative flex h-full w-full flex-col justify-between overflow-hidden px-3 pb-2.5 pt-3 text-left"
-          style={{
-            borderRadius: isAndroid ? '16px' : '28px',
-            background: isAndroid
-              ? 'linear-gradient(180deg, #0b1630 0%, #060c1c 100%)'
-              : 'linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%)',
-            color: isAndroid ? '#f8fafc' : '#0f172a',
-          }}
-        >
-          <div className="flex items-center justify-between text-[8px] font-bold opacity-75">
-            <span>{isAndroid ? '11:30' : '9:41'}</span>
-            {isAndroid ? (
-              <span className="size-2.5 rounded-full bg-black ring-1 ring-slate-600" />
-            ) : (
-              <span className="h-3 w-12 rounded-full bg-black" />
-            )}
-            <span>5G</span>
-          </div>
-
-          <div className="mt-1.5 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <span className="flex size-4 items-center justify-center rounded-full bg-[#0052ff] text-[8px] font-black text-white">
-                A
-              </span>
-              <span className="text-[10px] font-extrabold tracking-tight">Ace</span>
-            </div>
-            <span className="rounded-full bg-[#0052ff]/15 px-1.5 py-0.5 text-[7px] font-bold text-[#3b82f6]">
-              LIVE
-            </span>
-          </div>
-
-          <div className="mt-1.5">
-            <p className="text-[7px] font-semibold uppercase tracking-wider opacity-60">Prediction Chart</p>
-            <div className="relative mt-1 h-20 w-full overflow-hidden rounded-xl border border-blue-500/20 bg-blue-500/5 p-1.5">
-              <svg viewBox="0 0 120 48" className="h-full w-full overflow-visible">
-                <defs>
-                  <linearGradient id={`chartFill-${side}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0,36 Q18,30 30,33 T60,20 T90,24 T120,8 L120,48 L0,48 Z"
-                  fill={`url(#chartFill-${side})`}
-                />
-                <path
-                  d="M0,36 Q18,30 30,33 T60,20 T90,24 T120,8"
-                  fill="none"
-                  stroke="#3b82f6"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="120" cy="8" r="2.8" fill="#60a5fa" />
-              </svg>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <div
-              className="rounded-xl p-1.5"
-              style={{
-                background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff',
-                border: '1px solid rgba(59,130,246,0.2)',
-              }}
-            >
-              <p className="text-[9px] font-extrabold tabular-nums">40.865</p>
-              <span className="inline-block rounded bg-emerald-500/20 px-1 text-[6.5px] font-bold text-emerald-500">
-                +47%
-              </span>
-            </div>
-            <div
-              className="rounded-xl p-1.5"
-              style={{
-                background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff',
-                border: '1px solid rgba(59,130,246,0.2)',
-              }}
-            >
-              <p className="text-[9px] font-extrabold tabular-nums">36.775</p>
-              <span className="inline-block rounded bg-rose-500/20 px-1 text-[6.5px] font-bold text-rose-500">
-                +17%
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-1 flex items-center justify-around border-t border-slate-500/20 pt-1.5">
-            <span className="size-2 rounded-full bg-slate-400/50" />
-            <span className="flex size-5 items-center justify-center rounded-full bg-[#0052ff] text-[9px] font-bold text-white shadow">
-              →
-            </span>
-            <span className="size-2 rounded-full bg-slate-400/50" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <img
+      src={cleanSrc}
+      alt={alt}
+      className="h-72 w-auto object-contain drop-shadow-[0_22px_34px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.04] lg:h-80"
+    />
   )
 }
 
@@ -326,6 +285,8 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
   const buttonLabel =
     platform === 'android' ? copy.buttonAndroid : platform === 'ios' ? copy.buttonIos : copy.buttonBoth
 
+  const deviceImage = platform === 'ios' ? '/Iphone.png' : '/Android.png'
+
   return (
     <>
       {variant === 'showcase' ? (
@@ -334,7 +295,7 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
           onClick={() => setOpen(true)}
           aria-label={buttonLabel}
           title={buttonLabel}
-          className="group relative flex flex-col items-center gap-3 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1"
+          className="group relative flex flex-col items-center gap-2 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1.5 active:scale-95"
         >
           <span
             className="glass-inner inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide shadow-sm transition-colors group-hover:border-[var(--accent)]"
@@ -343,12 +304,13 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
             <Download className="size-3.5" style={{ color: 'var(--accent)' }} />
             <span>{buttonLabel}</span>
           </span>
+
           <div className="relative">
             <div
-              className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
+              className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
               style={{ background: 'var(--accent)' }}
             />
-            <Phone3DMockup side={platform === 'ios' ? 'ios' : 'android'} />
+            <CutoutPhoneImage src={deviceImage} alt={buttonLabel} />
           </div>
         </button>
       ) : (
