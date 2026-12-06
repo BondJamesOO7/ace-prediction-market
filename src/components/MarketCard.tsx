@@ -1,4 +1,3 @@
-// === PARTE 1 DE 5 ===
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { toast } from 'sonner'
 import { Activity, Calculator, CheckCircle2, Clock, EyeOff, Loader2, Share2, ShieldCheck } from 'lucide-react'
@@ -109,7 +108,7 @@ async function getInternalMarketPrices(): Promise<Record<string, number>> {
 
   return apiPricesInFlight
 }
-// === PARTE 2 DE 5 ===
+
 interface ParsedMarketAsset {
   display: string
   targetNum: number
@@ -209,7 +208,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [liveSpot, setLiveSpot] = useState<number | null>(null)
   const [simAmount, setSimAmount] = useState<number>(10)
   const proof = staticProof ?? dynamicProof
-// === PARTE 3 DE 5 ===
+
   useEffect(() => {
     if (!parsedAsset || status !== 'open') return
     let cancelled = false
@@ -322,7 +321,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
-// === PARTE 4 DE 5 ===
+
   const yesUsdc = Number(data.totalYes) / 1_000_000
   const noUsdc = Number(data.totalNo) / 1_000_000
   const totalPoolUsdc = yesUsdc + noUsdc
@@ -436,7 +435,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             )}
           </div>
         </div>
-// === PARTE 5A DE 5 ===
+
         <h3 className="display mt-3 text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
           {displayQuestion}
         </h3>
@@ -557,7 +556,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             </div>
           </div>
         )}
-// === PARTE 5B DE 5 ===
+
         {(status === 'resolved' || (status === 'refund' && proof)) && (
           <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -675,3 +674,4 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
     </article>
   )
 }
+
