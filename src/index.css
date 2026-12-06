@@ -4,23 +4,24 @@
 
 :root {
   --bg: #050d24;
-  --bg-gradient: linear-gradient(180deg, #071947 0%, #05102e 45%, #03091a 100%);
-  --surface: rgba(0, 82, 255, 0.09);
+  --bg-gradient:
+    radial-gradient(900px circle at 50% -10%, rgba(0, 82, 255, 0.24), transparent 60%),
+    linear-gradient(180deg, #071947 0%, #05102e 45%, #03091a 100%);
+  --surface: rgba(11, 29, 74, 0.62);
   --surface-strong: rgba(0, 82, 255, 0.18);
   --surface-muted: #0b1d4a;
   --ink: #ffffff;
   --ink-2: #e2e8f0;
   --muted: #cbd5e1;
   --subtle: #94a3b8;
-  --border: rgba(59, 130, 246, 0.24);
-  --border-strong: rgba(59, 130, 246, 0.65);
+  --border: rgba(96, 165, 250, 0.22);
+  --border-strong: rgba(96, 165, 250, 0.58);
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --accent-ink: #ffffff;
   --success: #4ade80;
   --danger: #f87171;
 
-  /* Design Engineering Motion Tokens (Emil Kowalski / Linear / Apple) */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
@@ -28,9 +29,11 @@
 
 html.light {
   --bg: #ffffff;
-  --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f6f9ff 60%, #ebf2ff 100%);
-  --surface: rgba(255, 255, 255, 0.92);
-  --surface-strong: rgba(0, 82, 255, 0.06);
+  --bg-gradient:
+    radial-gradient(900px circle at 50% -10%, rgba(0, 82, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f4f8ff 55%, #e6eeff 100%);
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-strong: rgba(0, 82, 255, 0.07);
   --surface-muted: #eef3fb;
   --ink: #0a0b0d;
   --ink-2: #1e293b;
@@ -70,12 +73,17 @@ body {
   font-family: 'JetBrains Mono', Menlo, monospace;
 }
 
-/* Surfaces & Tactile Glass Cards */
+/* 3D Layered Glass Surfaces */
 .glass {
   background: var(--surface);
   border: 1px solid var(--border);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 14px 34px -10px rgba(2, 6, 23, 0.65),
+    0 4px 12px -2px rgba(0, 82, 255, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  transform-style: preserve-3d;
   transition:
     transform 0.28s var(--ease-out-expo),
     border-color 0.22s var(--ease-snappy),
@@ -87,50 +95,54 @@ main .glass {
   animation: cardEnter 0.42s var(--ease-out-expo) both;
 }
 
-main .glass:nth-child(2) {
-  animation-delay: 45ms;
-}
-
-main .glass:nth-child(3) {
-  animation-delay: 90ms;
-}
-
-main .glass:nth-child(4) {
-  animation-delay: 135ms;
-}
-
-main .glass:nth-child(5) {
-  animation-delay: 180ms;
-}
+main .glass:nth-child(2) { animation-delay: 45ms; }
+main .glass:nth-child(3) { animation-delay: 90ms; }
+main .glass:nth-child(4) { animation-delay: 135ms; }
+main .glass:nth-child(5) { animation-delay: 180ms; }
 
 main .glass:hover {
-  transform: translateY(-2px);
   border-color: var(--border-strong);
-  box-shadow: 0 14px 34px rgba(0, 82, 255, 0.28);
+  box-shadow:
+    0 22px 46px -12px rgba(2, 6, 23, 0.78),
+    0 8px 24px -4px rgba(0, 82, 255, 0.32),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26);
 }
 
 html.light .glass {
-  box-shadow: 0 8px 30px rgba(0, 82, 255, 0.06);
+  box-shadow:
+    0 12px 30px -8px rgba(15, 23, 42, 0.08),
+    0 4px 10px -2px rgba(0, 82, 255, 0.06),
+    inset 0 1px 0 0 #ffffff;
 }
 
 html.light main .glass:hover {
-  box-shadow: 0 14px 32px rgba(0, 82, 255, 0.11);
+  box-shadow:
+    0 20px 42px -10px rgba(15, 23, 42, 0.13),
+    0 8px 22px -4px rgba(0, 82, 255, 0.14),
+    inset 0 1px 0 0 #ffffff;
 }
 
 .glass-inner {
-  background: rgba(0, 82, 255, 0.07);
+  background: rgba(0, 82, 255, 0.08);
   border: 1px solid var(--border);
+  box-shadow:
+    0 4px 12px -2px rgba(2, 6, 23, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
   transition:
     transform 0.2s var(--ease-spring),
     background-color 0.18s var(--ease-snappy),
-    border-color 0.18s var(--ease-snappy);
+    border-color 0.18s var(--ease-snappy),
+    box-shadow 0.2s var(--ease-out-expo);
 }
 
 html.light .glass-inner {
-  background: rgba(0, 82, 255, 0.04);
+  background: rgba(0, 82, 255, 0.045);
+  box-shadow:
+    0 3px 10px -2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
 }
 
-/* Tactile Buttons & Interactive Controls */
+/* Tactile 3D Push Buttons */
 button {
   transition:
     transform 0.18s var(--ease-spring),
@@ -142,51 +154,49 @@ button {
 }
 
 button:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: translateY(1.5px) scale(0.98);
 }
 
 .btn-primary {
-  background: #0052ff;
+  background: linear-gradient(180deg, #1a66ff 0%, #0052ff 100%);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 82, 255, 0.35);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  box-shadow:
+    0 6px 18px rgba(0, 82, 255, 0.38),
+    0 2px 0 #0039b3,
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1a66ff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 82, 255, 0.45);
+  background: linear-gradient(180deg, #2b74ff 0%, #0052ff 100%);
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 10px 26px rgba(0, 82, 255, 0.5),
+    0 3px 0 #0039b3,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(2px) scale(0.985);
+  box-shadow:
+    0 2px 8px rgba(0, 82, 255, 0.35),
+    0 0 0 #0039b3,
+    inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* Fast, crisp modal & sheet entrance (non-intrusive for frequent use) */
 [role='dialog'],
 .fixed.inset-0 > div {
-  animation: sheetEnter 0.2s var(--ease-out-expo) both;
+  animation: sheetEnter 0.22s var(--ease-out-expo) both;
 }
 
 @keyframes cardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes sheetEnter {
-  from {
-    opacity: 0;
-    transform: scale(0.97) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 :focus-visible {
@@ -195,9 +205,7 @@ button:active:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
