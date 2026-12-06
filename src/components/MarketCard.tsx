@@ -1,3 +1,4 @@
+// === PARTE 1 DE 5 ===
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { toast } from 'sonner'
 import { Activity, Calculator, CheckCircle2, Clock, EyeOff, Loader2, Share2, ShieldCheck } from 'lucide-react'
@@ -108,6 +109,7 @@ async function getInternalMarketPrices(): Promise<Record<string, number>> {
 
   return apiPricesInFlight
 }
+// === PARTE 2 DE 5 ===
 interface ParsedMarketAsset {
   display: string
   targetNum: number
@@ -167,6 +169,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const cardRef = useRef<HTMLElement>(null)
   const [spotPos, setSpotPos] = useState({ x: 0, y: 0 })
   const [spotOpacity, setSpotOpacity] = useState(0)
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
   const [hiding, setHiding] = useState(false)
   const displayQuestion = translateMarketQuestion(data.question, locale)
   const status = getStatus(data, now)
@@ -179,7 +182,17 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
     if (!cardRef.current) return
     const rect = cardRef.current.getBoundingClientRect()
-    setSpotPos({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    setSpotPos({ x, y })
+    const normX = x / rect.width - 0.5
+    const normY = y / rect.height - 0.5
+    setTilt({ rx: Number((-normY * 4.5).toFixed(2)), ry: Number((normX * 4.5).toFixed(2)) })
+  }
+
+  const handleMouseLeave = () => {
+    setSpotOpacity(0)
+    setTilt({ rx: 0, ry: 0 })
   }
 
   const creatorClosedMarkets = (allMarkets ?? []).filter((m) => {
@@ -196,6 +209,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [liveSpot, setLiveSpot] = useState<number | null>(null)
   const [simAmount, setSimAmount] = useState<number>(10)
   const proof = staticProof ?? dynamicProof
+// === PARTE 3 DE 5 ===
   useEffect(() => {
     if (!parsedAsset || status !== 'open') return
     let cancelled = false
@@ -308,7 +322,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
-
+// === PARTE 4 DE 5 ===
   const yesUsdc = Number(data.totalYes) / 1_000_000
   const noUsdc = Number(data.totalNo) / 1_000_000
   const totalPoolUsdc = yesUsdc + noUsdc
@@ -351,22 +365,27 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)}`
   else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
   else timing = 'Refunds open'
+
   return (
     <article
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setSpotOpacity(1)}
-      onMouseLeave={() => setSpotOpacity(0)}
-      className="glass relative overflow-hidden rounded-3xl p-6 transition-all duration-300"
+      onMouseLeave={handleMouseLeave}
+      className="glass relative overflow-hidden rounded-3xl p-6"
       style={{
         border: status === 'open' ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+        transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0)`,
+        transition: spotOpacity
+          ? 'transform 0.08s ease-out, border-color 0.22s ease, box-shadow 0.28s ease'
+          : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.28s ease',
       }}
     >
       <div
         className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
         style={{
           opacity: spotOpacity,
-          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(59, 130, 246, 0.12), transparent 45%)`,
+          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(59, 130, 246, 0.16), transparent 45%)`,
         }}
       />
 
@@ -417,7 +436,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             )}
           </div>
         </div>
-
+// === PARTE 5A DE 5 ===
         <h3 className="display mt-3 text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
           {displayQuestion}
         </h3>
@@ -435,6 +454,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             </span>
           )}
         </div>
+
         {targetDistanceInfo && parsedAsset && (
           <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
@@ -537,6 +557,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             </div>
           </div>
         )}
+// === PARTE 5B DE 5 ===
         {(status === 'resolved' || (status === 'refund' && proof)) && (
           <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
