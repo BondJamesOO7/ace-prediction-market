@@ -165,84 +165,117 @@ const MOBILE_COPY: Record<Locale, MobileCopy> = {
     androidDesc: 'Tippen Sie auf Menü ⋮ -> App installieren.',
   },
 }
-function IphoneDeviceIcon({ className = 'h-60 w-32' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 110 216" fill="none" aria-hidden="true" className={className}>
-      <defs>
-        <linearGradient id="ipShowcaseFrame" x1="0" y1="0" x2="110" y2="216" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#CBD5E1" />
-          <stop offset="45%" stopColor="#334155" />
-          <stop offset="100%" stopColor="#94A3B8" />
-        </linearGradient>
-        <linearGradient id="ipShowcaseScreen" x1="6" y1="6" x2="104" y2="210" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="60%" stopColor="#F4F8FF" />
-          <stop offset="100%" stopColor="#E6EEFF" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="106" height="212" rx="24" fill="url(#ipShowcaseFrame)" stroke="#E2E8F0" strokeWidth="2" />
-      <rect x="6.5" y="6.5" width="97" height="203" rx="20" fill="url(#ipShowcaseScreen)" />
-      <rect x="38" y="13" width="34" height="8" rx="4" fill="#0F172A" />
-      <circle cx="65" cy="17" r="2" fill="#38BDF8" />
-      <circle cx="55" cy="40" r="11" fill="#0052FF" />
-      <polygon points="55,32 61,46 49,46" fill="#FFFFFF" />
-      <rect x="33" y="56" width="44" height="4" rx="2" fill="#DBEAFE" />
-      <rect x="22" y="64" width="66" height="6" rx="3" fill="#0F172A" />
-      <rect x="28" y="74" width="54" height="4" rx="2" fill="#64748B" />
-      <rect x="14" y="86" width="82" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
-      <rect x="20" y="93" width="46" height="4.5" rx="2.2" fill="#1E293B" />
-      <rect x="20" y="102" width="70" height="5" rx="2.5" fill="#E2E8F0" />
-      <rect x="20" y="102" width="42" height="5" rx="2.5" fill="#16A34A" />
-      <rect x="62" y="102" width="28" height="5" rx="2.5" fill="#DC2626" />
-      <rect x="20" y="112" width="32" height="7" rx="3.5" fill="#DCFCE7" />
-      <rect x="58" y="112" width="32" height="7" rx="3.5" fill="#FEE2E2" />
-      <rect x="14" y="130" width="82" height="32" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
-      <rect x="20" y="137" width="40" height="4" rx="2" fill="#334155" />
-      <rect x="20" y="146" width="56" height="4" rx="2" fill="#94A3B8" />
-      <rect x="28" y="172" width="54" height="14" rx="7" fill="#0052FF" />
-      <rect x="42" y="177.5" width="26" height="3" rx="1.5" fill="#FFFFFF" />
-      <rect x="39" y="201" width="32" height="3" rx="1.5" fill="#94A3B8" />
-    </svg>
-  )
-}
 
-function SamsungDeviceIcon({ className = 'h-60 w-32' }: { className?: string }) {
+function Phone3DMockup({ side }: { side: 'android' | 'ios' }) {
+  const isAndroid = side === 'android'
+
   return (
-    <svg viewBox="0 0 110 216" fill="none" aria-hidden="true" className={className}>
-      <defs>
-        <linearGradient id="s25ShowcaseFrame" x1="0" y1="0" x2="110" y2="216" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#94A3B8" />
-          <stop offset="50%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#475569" />
-        </linearGradient>
-        <linearGradient id="s25ShowcaseScreen" x1="6" y1="6" x2="104" y2="210" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#071947" />
-          <stop offset="55%" stopColor="#05102E" />
-          <stop offset="100%" stopColor="#03091A" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="106" height="212" rx="11" fill="url(#s25ShowcaseFrame)" stroke="#CBD5E1" strokeWidth="2" />
-      <rect x="5.5" y="5.5" width="99" height="205" rx="8" fill="url(#s25ShowcaseScreen)" />
-      <circle cx="55" cy="14" r="3" fill="#020617" stroke="#475569" strokeWidth="1" />
-      <circle cx="55" cy="39" r="11" fill="#0052FF" stroke="#93C5FD" strokeWidth="1.2" />
-      <polygon points="55,31 61,45 49,45" fill="#FFFFFF" />
-      <rect x="33" y="55" width="44" height="4" rx="2" fill="#1E3A8A" />
-      <rect x="22" y="63" width="66" height="6" rx="3" fill="#FFFFFF" />
-      <rect x="28" y="73" width="54" height="4" rx="2" fill="#94A3B8" />
-      <rect x="14" y="85" width="82" height="38" rx="7" fill="#0B1D4A" stroke="#3B82F6" strokeWidth="1.2" />
-      <rect x="20" y="92" width="46" height="4.5" rx="2.2" fill="#E2E8F0" />
-      <rect x="20" y="101" width="70" height="5" rx="2.5" fill="#1E293B" />
-      <rect x="20" y="101" width="42" height="5" rx="2.5" fill="#4ADE80" />
-      <rect x="62" y="101" width="28" height="5" rx="2.5" fill="#F87171" />
-      <rect x="20" y="111" width="32" height="7" rx="3.5" fill="#14532D" />
-      <rect x="58" y="111" width="32" height="7" rx="3.5" fill="#7F1D1D" />
-      <rect x="14" y="129" width="82" height="32" rx="7" fill="#0B1D4A" stroke="#1E3A8A" strokeWidth="1.2" />
-      <rect x="20" y="136" width="40" height="4" rx="2" fill="#CBD5E1" />
-      <rect x="20" y="145" width="56" height="4" rx="2" fill="#64748B" />
-      <rect x="28" y="171" width="54" height="14" rx="7" fill="#0052FF" />
-      <rect x="42" y="176.5" width="26" height="3" rx="1.5" fill="#FFFFFF" />
-      <rect x="40" y="202" width="30" height="3" rx="1.5" fill="#CBD5E1" fillOpacity="0.8" />
-    </svg>
+    <div style={{ perspective: '900px' }} className="select-none">
+      <div
+        className="relative h-[270px] w-[138px] transition-transform duration-500 group-hover:scale-105"
+        style={{
+          borderRadius: isAndroid ? '18px' : '28px',
+          background: isAndroid
+            ? 'linear-gradient(145deg, #64748b 0%, #1e293b 35%, #090d16 100%)'
+            : 'linear-gradient(145deg, #f8fafc 0%, #94a3b8 40%, #334155 100%)',
+          padding: '4px',
+          transform: isAndroid
+            ? 'rotateY(22deg) rotateX(4deg) rotateZ(-2deg)'
+            : 'rotateY(-22deg) rotateX(4deg) rotateZ(2deg)',
+          boxShadow: isAndroid
+            ? '-18px 24px 42px rgba(2, 6, 23, 0.55), inset 0 1px 1px rgba(255,255,255,0.45)'
+            : '18px 24px 42px rgba(15, 23, 42, 0.35), inset 0 1px 1px rgba(255,255,255,0.85)',
+        }}
+      >
+        <div
+          className="relative flex h-full w-full flex-col justify-between overflow-hidden px-2.5 pb-2 pt-2.5 text-left"
+          style={{
+            borderRadius: isAndroid ? '14px' : '24px',
+            background: isAndroid
+              ? 'linear-gradient(180deg, #0b1630 0%, #070e20 100%)'
+              : 'linear-gradient(180deg, #ffffff 0%, #f1f5ff 100%)',
+            color: isAndroid ? '#f8fafc' : '#0f172a',
+          }}
+        >
+          <div className="flex items-center justify-between text-[7px] font-bold opacity-75">
+            <span>{isAndroid ? '11:30' : '9:41'}</span>
+            {isAndroid ? (
+              <span className="size-2 rounded-full bg-black ring-1 ring-slate-600" />
+            ) : (
+              <span className="h-2.5 w-10 rounded-full bg-black" />
+            )}
+            <span>5G</span>
+          </div>
+
+          <div className="mt-1 flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <span className="flex size-3.5 items-center justify-center rounded-full bg-[#0052ff] text-[7px] font-black text-white">
+                A
+              </span>
+              <span className="text-[9px] font-extrabold tracking-tight">Ace</span>
+            </div>
+            <span className="rounded-full bg-[#0052ff]/15 px-1.5 py-0.5 text-[6.5px] font-bold text-[#3b82f6]">
+              LIVE
+            </span>
+          </div>
+
+          <div className="mt-1">
+            <p className="text-[6.5px] font-semibold uppercase tracking-wider opacity-60">BTC / USDC Pool</p>
+            <div className="relative mt-0.5 h-16 w-full overflow-hidden rounded-lg border border-blue-500/20 bg-blue-500/5 p-1">
+              <svg viewBox="0 0 120 48" className="h-full w-full overflow-visible">
+                <defs>
+                  <linearGradient id={`chartFill-${side}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0,36 Q18,30 30,33 T60,20 T90,24 T120,8 L120,48 L0,48 Z"
+                  fill={`url(#chartFill-${side})`}
+                />
+                <path
+                  d="M0,36 Q18,30 30,33 T60,20 T90,24 T120,8"
+                  fill="none"
+                  stroke="#3b82f6"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="120" cy="8" r="2.5" fill="#60a5fa" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <div
+              className="rounded-lg p-1.5"
+              style={{ background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff', border: '1px solid rgba(59,130,246,0.18)' }}
+            >
+              <p className="text-[8px] font-extrabold tabular-nums">64.8%</p>
+              <span className="inline-block rounded bg-emerald-500/20 px-1 text-[6px] font-bold text-emerald-400">
+                YES +18%
+              </span>
+            </div>
+            <div
+              className="rounded-lg p-1.5"
+              style={{ background: isAndroid ? 'rgba(255,255,255,0.06)' : '#ffffff', border: '1px solid rgba(59,130,246,0.18)' }}
+            >
+              <p className="text-[8px] font-extrabold tabular-nums">35.2%</p>
+              <span className="inline-block rounded bg-rose-500/20 px-1 text-[6px] font-bold text-rose-400">
+                NO -12%
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-1 flex items-center justify-around border-t border-slate-500/20 pt-1.5">
+            <span className="size-2 rounded-full bg-slate-400/50" />
+            <span className="flex size-4 items-center justify-center rounded-full bg-[#0052ff] text-[8px] font-bold text-white shadow">
+              +
+            </span>
+            <span className="size-2 rounded-full bg-slate-400/50" />
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -270,6 +303,7 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
     window.addEventListener('beforeinstallprompt', handler)
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
+
   const handleInstallAndroid = async () => {
     if (!deferredPrompt) return
     await deferredPrompt.prompt()
@@ -296,21 +330,15 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
           onClick={() => setOpen(true)}
           aria-label={buttonLabel}
           title={buttonLabel}
-          className="group flex flex-col items-center gap-2.5 bg-transparent p-2 transition-transform duration-300 hover:-translate-y-1.5 hover:scale-105 active:scale-95"
+          className="group relative flex flex-col items-center gap-2 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1.5"
         >
-          <div className="relative">
-            <div
-              className="pointer-events-none absolute -inset-3 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-60"
-              style={{ background: 'var(--accent)' }}
-            />
-            {platform === 'android' ? (
-              <SamsungDeviceIcon className="relative z-10 h-56 w-28 -rotate-3 drop-shadow-2xl transition-transform duration-300 group-hover:rotate-0 lg:h-64 lg:w-32" />
-            ) : (
-              <IphoneDeviceIcon className="relative z-10 h-56 w-28 rotate-3 drop-shadow-2xl transition-transform duration-300 group-hover:rotate-0 lg:h-64 lg:w-32" />
-            )}
-          </div>
+          <div
+            className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
+            style={{ background: 'var(--accent)' }}
+          />
+          <Phone3DMockup side={platform === 'ios' ? 'ios' : 'android'} />
           <span
-            className="glass-inner rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-colors group-hover:border-[var(--accent)]"
+            className="glass-inner relative z-30 -mt-3 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide shadow-md transition-colors group-hover:border-[var(--accent)]"
             style={{ color: 'var(--ink)' }}
           >
             {buttonLabel}
@@ -439,3 +467,4 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
     </>
   )
 }
+
