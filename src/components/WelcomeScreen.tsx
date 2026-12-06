@@ -80,16 +80,16 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           transform: entering ? 'scale(0.97)' : 'scale(1)',
         }}
       >
-        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
+        <AceLogo className="mb-3 drop-shadow-xl" style={{ width: 104, height: 104 }} />
+
+        <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
           <div className="order-2 flex justify-center lg:order-1">
             <MobileAppModal platform="android" variant="showcase" />
           </div>
 
           <div className="order-1 flex flex-col items-center text-center lg:order-2">
-            <AceLogo className="mb-3 drop-shadow-xl" style={{ width: 112, height: 112 }} />
-
             <span
-              className="mb-2 rounded-full px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
+              className="mb-3 rounded-full px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
               style={{
                 background: 'var(--surface-strong)',
                 color: 'var(--accent)',
@@ -106,7 +106,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
               Ace Prediction Market
             </h1>
 
-            <p className="mt-2.5 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
+            <p className="mt-3.5 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
               Named after an unreturnable serve — precision peer-to-peer USDC prediction pools enforced by code, with zero house edge.
             </p>
           </div>
@@ -116,7 +116,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           </div>
         </div>
 
-        <div className="relative z-20 mt-4 w-full text-left lg:-mt-10">
+        <div className="relative z-20 mt-6 w-full text-left">
           <TrustBar />
         </div>
 
@@ -137,4 +137,3 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
     </div>
   )
 }
-
