@@ -46,6 +46,73 @@ function buildUrl(parts: string[], path: string): string {
   return `https://${parts.join('.')}${path}`
 }
 
+async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
+  const url = buildUrl(['fred', 'stlouisfed', 'org'], `/graph/fredgraph.csv?id=${seriesId}`)
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })
+  if (!res.ok) return []
+  const text = await res.text()
+  const lines = text.trim().split('\n').slice(1)
+  const rows: Array<{ date: string; value: number }> = []
+  for (const line of lines) {
+    const [date, rawVal] = line.split(',')
+    const num = Number(rawVal)
+    if (date && Number.isFinite(num)) rows.push({ date: date.trim(), value: num })
+  }
+  return rows
+}
+
+async function evaluateMacroQuestion(
+  question: string,
+): Promise<{ yesWins: boolean; proofMessage: string } | null> {
+  const upper = question.toUpperCase()
+
+  if (/\b(FOMC|FEDERAL RESERVE|FED FUNDS|INTEREST RATES?)\b/.test(upper)) {
+    const rows = await fetchFredSeries('DFEDTARU')
+    if (rows.length < 2) return null
+    const prev = rows[rows.length - 2]
+    const latest = rows[rows.length - 1]
+    const pctMatch = question.match(/([0-9]+(?:\.[0-9]+)?)\s*%/)
+    if (pctMatch) {
+      const target = Number(pctMatch[1])
+      const isBelow = /\b(BELOW|UNDER|LESS THAN|CUT|<)\b/.test(upper)
+      const yesWins = isBelow ? latest.value < target : latest.value > target
+      return {
+        yesWins,
+        proofMessage: `Federal Reserve Upper Target Rate (FRED DFEDTARU) settled at ${latest.value.toFixed(2)}% on ${latest.date} vs ${target}% → ${yesWins ? 'YES' : 'NO'} wins.`,
+      }
+    }
+    const isCut = /\b(CUT|LOWER|REDUCE|DECREASE)\b/.test(upper)
+    const isHike = /\b(HIKE|RAISE|INCREASE)\b/.test(upper)
+    const yesWins = isCut
+      ? latest.value < prev.value
+      : isHike
+        ? latest.value > prev.value
+        : latest.value !== prev.value
+    return {
+      yesWins,
+      proofMessage: `Federal Reserve Upper Target Rate (FRED DFEDTARU): ${prev.value.toFixed(2)}% → ${latest.value.toFixed(2)}% (${latest.date}) → ${yesWins ? 'YES' : 'NO'} wins.`,
+    }
+  }
+
+  if (/\b(CPI|INFLATION|CONSUMER PRICE INDEX)\b/.test(upper)) {
+    const rows = await fetchFredSeries('CPIAUCSL')
+    if (rows.length < 13) return null
+    const latest = rows[rows.length - 1]
+    const yearAgo = rows[rows.length - 13]
+    const yoy = ((latest.value - yearAgo.value) / yearAgo.value) * 100
+    const pctMatch = question.match(/([0-9]+(?:\.[0-9]+)?)\s*%/)
+    const target = pctMatch ? Number(pctMatch[1]) : 2.7
+    const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
+    const yesWins = isBelow ? yoy < target : yoy > target
+    return {
+      yesWins,
+      proofMessage: `US YoY CPI (BLS / FRED CPIAUCSL) settled at ${yoy.toFixed(2)}% (${latest.date}) vs target ${target}% → ${yesWins ? 'YES' : 'NO'} wins.`,
+    }
+  }
+
+  return null
+}
+
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -61,7 +128,6 @@ function parseQuestion(question: string): { symbol: string; target: number; isAb
   const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
   return { symbol, target, isAbove: !isBelow }
 }
-
 async function fetchAssetPrice(symbol: string): Promise<{ price: number; source: string } | null> {
   const asset = ASSET_MAP[symbol]
   if (!asset) return null
@@ -126,6 +192,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
   return null
 }
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const rawPk = process.env.RESOLVER_PRIVATE_KEY?.replace(/\s+/g, '') ?? ''
@@ -149,16 +216,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const walletClient = createWalletClient({ account, chain, transport: http(rpcUrl) })
 
     const [contractOwner, totalBig] = await Promise.all([
-      publicClient.readContract({
-        address: marketAddress,
-        abi: MARKET_ABI,
-        functionName: 'owner',
-      }),
-      publicClient.readContract({
-        address: marketAddress,
-        abi: MARKET_ABI,
-        functionName: 'marketCount',
-      }),
+      publicClient.readContract({ address: marketAddress, abi: MARKET_ABI, functionName: 'owner' }),
+      publicClient.readContract({ address: marketAddress, abi: MARKET_ABI, functionName: 'marketCount' }),
     ])
 
     const total = Number(totalBig)
@@ -173,7 +232,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         args: [BigInt(id)],
       })
 
-      if (m.resolved || now < Number(m.closeTime)) continue
+      if (m.resolved || now < Number(m.closeTime) + 120) continue
 
       const refundable = await publicClient.readContract({
         address: marketAddress,
@@ -183,21 +242,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       if (refundable) continue
 
-      const parsed = parseQuestion(m.question)
-      if (!parsed) {
-        results.push({ id, status: 'skipped_unparseable_question', question: m.question })
-        continue
-      }
+      let yesWins: boolean
+      let proofMessage: string
 
-      const quote = await fetchAssetPrice(parsed.symbol)
-      if (!quote) {
-        results.push({ id, status: 'skipped_price_unavailable', symbol: parsed.symbol })
-        continue
+      const macro = await evaluateMacroQuestion(m.question)
+      if (macro) {
+        yesWins = macro.yesWins
+        proofMessage = macro.proofMessage
+      } else {
+        const parsed = parseQuestion(m.question)
+        if (!parsed) {
+          results.push({ id, status: 'skipped_unparseable_question', question: m.question })
+          continue
+        }
+        const quote = await fetchAssetPrice(parsed.symbol)
+        if (!quote) {
+          results.push({ id, status: 'skipped_price_unavailable', symbol: parsed.symbol })
+          continue
+        }
+        yesWins = parsed.isAbove ? quote.price > parsed.target : quote.price < parsed.target
+        const outcomeLabel = yesWins ? 'YES' : 'NO'
+        const comparison = quote.price > parsed.target ? 'above' : 'below'
+        proofMessage = `${parsed.symbol} settled at $${quote.price.toLocaleString('en-US', { maximumFractionDigits: 2 })} (${comparison} target $${parsed.target.toLocaleString('en-US')}) via ${quote.source} → ${outcomeLabel} wins.`
       }
-
-      const yesWins = parsed.isAbove ? quote.price > parsed.target : quote.price < parsed.target
-      const outcomeLabel = yesWins ? 'YES' : 'NO'
-      const comparison = quote.price > parsed.target ? 'above' : 'below'
 
       try {
         const hash = await walletClient.writeContract({
@@ -206,47 +273,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           functionName: 'resolve',
           args: [BigInt(id), yesWins],
         })
-
         await publicClient.waitForTransactionReceipt({ hash })
-
-        results.push({
-          id,
-          status: 'resolved',
-          question: m.question,
-          symbol: parsed.symbol,
-          target: parsed.target,
-          fetchedPrice: quote.price,
-          source: quote.source,
-          yesWins,
-          txHash: hash,
-          proofMessage: `${parsed.symbol} settled at $${quote.price.toLocaleString('en-US', { maximumFractionDigits: 2 })} (${comparison} target $${parsed.target.toLocaleString('en-US')}) via ${quote.source} → ${outcomeLabel} wins.`,
-        })
+        results.push({ id, status: 'resolved', question: m.question, yesWins, txHash: hash, proofMessage })
       } catch (txErr) {
         const firstLine = txErr instanceof Error ? txErr.message.split('\n').at(0) : String(txErr)
-        results.push({
-          id,
-          status: 'reverted',
-          question: m.question,
-          totalYes: m.totalYes.toString(),
-          totalNo: m.totalNo.toString(),
-          reason: firstLine,
-        })
+        results.push({ id, status: 'reverted', question: m.question, reason: firstLine })
       }
     }
 
-    return res.status(200).json({
-      ok: true,
-      chainId,
-      marketAddress,
-      contractOwner,
-      resolver: account.address,
-      resolvedCount: results.length,
-      results,
-    })
+    return res.status(200).json({ ok: true, chainId, marketAddress, contractOwner, resolver: account.address, resolvedCount: results.length, results })
   } catch (err) {
-    return res.status(500).json({
-      ok: false,
-      error: err instanceof Error ? err.message : 'Unknown error',
-    })
+    return res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Unknown error' })
   }
 }
