@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckCircle2, Circle, Clock, Map, X } from 'lucide-react'
 import { useLocale } from '@/lib/LocaleContext'
 import { ROADMAP_COPY } from '@/lib/roadmapTranslations'
+import { MobileAppModal } from './MobileAppModal'
 
 export function RoadmapModal() {
   const [open, setOpen] = useState(false)
@@ -30,7 +31,7 @@ export function RoadmapModal() {
             style={{ background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--border-strong)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-6 flex items-center justify-between gap-4">
+            <div className="mb-4 flex items-center justify-between gap-4">
               <div>
                 <h2 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
                   {copy.title}
@@ -48,6 +49,14 @@ export function RoadmapModal() {
               >
                 <X className="size-5" />
               </button>
+            </div>
+
+            <div
+              className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl p-3.5"
+              style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}
+            >
+              <MobileAppModal platform="android" variant="pill" />
+              <MobileAppModal platform="ios" variant="pill" />
             </div>
 
             <div className="space-y-4">
