@@ -19,6 +19,8 @@ import {
 } from '@/lib/market'
 
 const ADMIN_ADDRESS = '0xfb2eb53061b56cc8a335ad97a0c8a2a819dd6ade'
+const RESOLVE_DELAY_SECONDS = 120
+const autoSettleTriggered = new Set<number>()
 
 interface MarketCardProps {
   data: MarketView
@@ -154,13 +156,19 @@ function formatUtcCloseTime(unixSeconds: number): string {
   return `${month} ${day}, ${year} ${hh}:${mm} UTC`
 }
 
-const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
-  open: { label: 'Open', color: 'var(--success)' },
-  awaiting: { label: 'Awaiting result', color: 'var(--accent)' },
-  resolved: { label: 'Settled', color: 'var(--subtle)' },
-  refund: { label: 'Refund open', color: 'var(--accent)' },
+function formatMmSs(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const mm = String(Math.floor(s / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return `${mm}:${ss}`
 }
 
+const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
+  open: { label: 'Open', color: 'var(--success)' },
+  awaiting: { label: 'Resolving...', color: 'var(--accent)' },
+  resolved: { label: 'Resolved', color: 'var(--subtle)' },
+  refund: { label: 'Refund open', color: 'var(--accent)' },
+}
 export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onHidden }: MarketCardProps) {
   const { address } = useAccount()
   const { signMessageAsync } = useSignMessage()
@@ -170,12 +178,15 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [spotOpacity, setSpotOpacity] = useState(0)
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
   const [hiding, setHiding] = useState(false)
+  const [autoSettling, setAutoSettling] = useState(false)
   const displayQuestion = translateMarketQuestion(data.question, locale)
   const status = getStatus(data, now)
   const pct = yesPercent(data)
   const yes = pct ?? 50
   const pool = data.totalYes + data.totalNo
   const deadline = data.closeTime + RESOLUTION_WINDOW_SECONDS
+  const resolveTargetTime = data.closeTime + RESOLVE_DELAY_SECONDS
+  const secondsUntilResolve = Math.max(0, resolveTargetTime - now)
   const displayNumber = data.id + 1
 
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
@@ -208,6 +219,28 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [liveSpot, setLiveSpot] = useState<number | null>(null)
   const [simAmount, setSimAmount] = useState<number>(10)
   const proof = staticProof ?? dynamicProof
+
+  useEffect(() => {
+    if (status !== 'awaiting' || now < resolveTargetTime) return
+    if (autoSettleTriggered.has(data.id)) return
+    autoSettleTriggered.add(data.id)
+    setAutoSettling(true)
+
+    Promise.allSettled([
+      fetch('/api/cron', { method: 'POST' }),
+      fetch('/api/settle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ marketId: data.id }),
+      }),
+    ])
+      .then(() => {
+        onChanged()
+      })
+      .finally(() => {
+        setAutoSettling(false)
+      })
+  }, [status, now, resolveTargetTime, data.id, onChanged])
 
   useEffect(() => {
     if (!parsedAsset || status !== 'open') return
@@ -318,10 +351,14 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const shareUrl = `${xIntentBase}?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(appUrl)}`
 
   const hasPosition = data.yesStake > 0n || data.noStake > 0n
+  const totalUserStake = data.yesStake + data.noStake
+  const winningStake = status === 'resolved' ? (data.yesWins ? data.yesStake : data.noStake) : 0n
+  const userWon = status === 'resolved' && hasPosition && winningStake > 0n
+  const userLost = status === 'resolved' && hasPosition && winningStake === 0n
+  const wonGain = userWon && data.payout > winningStake ? data.payout - winningStake : data.payout
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
-
   const yesUsdc = Number(data.totalYes) / 1_000_000
   const noUsdc = Number(data.totalNo) / 1_000_000
   const totalPoolUsdc = yesUsdc + noUsdc
@@ -361,9 +398,24 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
 
   let timing = ''
   if (status === 'open') timing = `Closes in ${formatCountdown(data.closeTime - now)}`
-  else if (status === 'awaiting') timing = `Refund in ${formatCountdown(deadline - now)}`
-  else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
+  else if (status === 'awaiting') {
+    timing = secondsUntilResolve > 0 ? `Resolving in ${formatMmSs(secondsUntilResolve)}` : 'Settling on-chain...'
+  } else if (status === 'resolved') timing = data.yesWins ? 'Result: YES' : 'Result: NO'
   else timing = 'Refunds open'
+
+  const cardBorder = userWon
+    ? '1px solid rgba(34, 197, 94, 0.55)'
+    : userLost
+      ? '1px solid rgba(239, 68, 68, 0.50)'
+      : status === 'open'
+        ? '1px solid var(--border-strong)'
+        : '1px solid var(--border)'
+
+  const cardTint = userWon
+    ? 'rgba(34, 197, 94, 0.06)'
+    : userLost
+      ? 'rgba(239, 68, 68, 0.05)'
+      : undefined
 
   return (
     <article
@@ -373,7 +425,8 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       onMouseLeave={handleMouseLeave}
       className="glass relative overflow-hidden rounded-3xl p-6"
       style={{
-        border: status === 'open' ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+        border: cardBorder,
+        backgroundColor: cardTint,
         transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0)`,
         transition: spotOpacity
           ? 'transform 0.08s ease-out, border-color 0.22s ease, box-shadow 0.28s ease'
@@ -390,7 +443,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
 
       <div className="relative z-10">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span
               className="inline-block size-2 rounded-full"
               style={{ background: STATUS_STYLE[status].color }}
@@ -399,6 +452,22 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
               {STATUS_STYLE[status].label}
             </span>
             <span style={{ color: 'var(--subtle)' }}>· #{displayNumber}</span>
+            {userWon && (
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
+                style={{ background: 'rgba(34, 197, 94, 0.18)', color: 'var(--success)' }}
+              >
+                Won
+              </span>
+            )}
+            {userLost && (
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
+                style={{ background: 'rgba(239, 68, 68, 0.18)', color: 'var(--danger)' }}
+              >
+                Lost
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -435,7 +504,6 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             )}
           </div>
         </div>
-
         <h3 className="display mt-3 text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
           {displayQuestion}
         </h3>
@@ -556,7 +624,6 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             </div>
           </div>
         )}
-
         {(status === 'resolved' || (status === 'refund' && proof)) && (
           <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -588,23 +655,49 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
         )}
 
         {hasPosition && (
-          <div className="mt-4 border-t pt-3 text-xs tabular-nums sm:text-sm" style={{ borderColor: 'var(--border)' }}>
-            <span style={{ color: 'var(--subtle)' }}>Your position: </span>
-            {data.yesStake > 0n && (
-              <span className="font-semibold" style={{ color: 'var(--success)' }}>
-                {formatUsdc(data.yesStake)} YES
-              </span>
-            )}
-            {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
-            {data.noStake > 0n && (
-              <span className="font-semibold" style={{ color: 'var(--danger)' }}>
-                {formatUsdc(data.noStake)} NO
-              </span>
-            )}
-            {data.claimed && <span style={{ color: 'var(--subtle)' }}> · claimed</span>}
-            {status === 'resolved' && !data.claimed && data.payout === 0n && (
-              <span style={{ color: 'var(--subtle)' }}> · no payout</span>
-            )}
+          <div
+            className="mt-4 rounded-2xl p-3.5 text-xs tabular-nums sm:text-sm"
+            style={{
+              background: userWon
+                ? 'rgba(34, 197, 94, 0.12)'
+                : userLost
+                  ? 'rgba(239, 68, 68, 0.12)'
+                  : 'var(--surface-strong)',
+              border: userWon
+                ? '1px solid rgba(34, 197, 94, 0.35)'
+                : userLost
+                  ? '1px solid rgba(239, 68, 68, 0.35)'
+                  : '1px solid var(--border)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span style={{ color: 'var(--subtle)' }}>Your position: </span>
+                {data.yesStake > 0n && (
+                  <span className="font-semibold" style={{ color: 'var(--success)' }}>
+                    {formatUsdc(data.yesStake)} YES
+                  </span>
+                )}
+                {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
+                {data.noStake > 0n && (
+                  <span className="font-semibold" style={{ color: 'var(--danger)' }}>
+                    {formatUsdc(data.noStake)} NO
+                  </span>
+                )}
+                {data.claimed && <span style={{ color: 'var(--subtle)' }}> · claimed</span>}
+              </div>
+
+              {userWon && (
+                <span className="text-sm font-extrabold" style={{ color: 'var(--success)' }}>
+                  You Won +${formatUsdc(wonGain)} USDC
+                </span>
+              )}
+              {userLost && (
+                <span className="text-sm font-extrabold" style={{ color: 'var(--danger)' }}>
+                  You Lost -${formatUsdc(totalUserStake)} USDC
+                </span>
+              )}
+            </div>
           </div>
         )}
 
@@ -650,8 +743,13 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
           )}
 
           {status === 'awaiting' && !canResolve && (
-            <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-              Awaiting oracle or creator settlement. Automatic 100% refund unlocks after 72h.
+            <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
+              {autoSettling && <Loader2 className="size-3.5 animate-spin" />}
+              <span>
+                {secondsUntilResolve > 0
+                  ? `Waiting 2-minute oracle confirmation window (${formatMmSs(secondsUntilResolve)} remaining)...`
+                  : 'Fetching verified oracle outcome & settling automatically...'}
+              </span>
             </p>
           )}
 
@@ -674,4 +772,3 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
     </article>
   )
 }
-
