@@ -91,6 +91,23 @@ function buildCandidates(prices: Record<string, number>, existing: MarketView[])
     })
   }
 
+  const ethSpot = prices['ETH']
+  const btcSpot = prices['BTC']
+  if (ethSpot && btcSpot && ethSpot > 0 && btcSpot > 0) {
+    const ratio = (ethSpot / btcSpot).toFixed(6)
+    const ratioQuestion = `Will ETH/BTC close higher on ${cryptoDateStr} at 00:00 UTC than ${ratio} BTC?`
+    if (!openQuestions.has(ratioQuestion.toLowerCase())) {
+      list.splice(2, 0, {
+        id: 'ETH/BTC',
+        symbol: 'ETH/BTC',
+        question: ratioQuestion,
+        closeUnix: cryptoBetCloseUnix,
+        scheduleLabel: 'Crypto & RWA 24/7: Bets close 19:00 BRT · Result 21:00 BRT',
+        isEquity: false,
+      })
+    }
+  }
+
   return list
 }
 
@@ -235,7 +252,6 @@ function TodayMarketsForm({
       setProgress(null)
     }
   }
-
   return (
     <div className="space-y-4">
       <div className="glass-inner rounded-2xl p-3 text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
