@@ -8,11 +8,9 @@ jobs:
   settle:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Ace auto-settle
+      - name: Trigger Ace auto-resolve
         run: |
           DOMAIN="ace-prediction-market.vercel.app"
-          curl -fsS -X POST "https://${DOMAIN}/api/cron" || true
-          curl -fsS -X POST "https://${DOMAIN}/api/settle" \
+          curl -fsS -X POST "https://${DOMAIN}/api/auto-resolve" \
             -H "Content-Type: application/json" \
             -d '{}' || true
-
