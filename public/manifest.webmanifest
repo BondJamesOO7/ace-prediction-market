@@ -1,17 +1,19 @@
 {
   "name": "Ace Prediction Market",
   "short_name": "Ace",
-  "description": "Precision USDC prediction markets enforced by code on Base.",
+  "description": "Decentralized YES/NO prediction market built on Base. Bet USDC on real-world outcomes.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
   "orientation": "portrait",
+  "background_color": "#060B19",
+  "theme_color": "#0052FF",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
