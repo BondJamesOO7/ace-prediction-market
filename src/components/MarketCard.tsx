@@ -353,9 +353,14 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const hasPosition = data.yesStake > 0n || data.noStake > 0n
   const totalUserStake = data.yesStake + data.noStake
   const winningStake = status === 'resolved' ? (data.yesWins ? data.yesStake : data.noStake) : 0n
-  const userWon = status === 'resolved' && hasPosition && winningStake > 0n
-  const userLost = status === 'resolved' && hasPosition && winningStake === 0n
-  const wonGain = userWon && data.payout > winningStake ? data.payout - winningStake : data.payout
+  const winningPool = status === 'resolved' ? (data.yesWins ? data.totalYes : data.totalNo) : 0n
+  const computedPayout =
+    data.payout > 0n ? data.payout : winningPool > 0n ? (winningStake * pool) / winningPool : 0n
+  const netPnl = computedPayout - totalUserStake
+  const userWon = status === 'resolved' && hasPosition && netPnl > 0n
+  const userLost = status === 'resolved' && hasPosition && netPnl < 0n
+  const wonGain = netPnl > 0n ? netPnl : 0n
+  const netLoss = netPnl < 0n ? -netPnl : 0n
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
   const claimBusy = claimTx.isPending || claimTx.isConfirming
   const canClaim = data.payout > 0n && !data.claimed
@@ -579,7 +584,6 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             <span>{formatUsdc(data.totalNo)} USDC</span>
           </div>
         </div>
-
         {status === 'open' && (
           <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -624,6 +628,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             </div>
           </div>
         )}
+
         {(status === 'resolved' || (status === 'refund' && proof)) && (
           <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -694,7 +699,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
               )}
               {userLost && (
                 <span className="text-sm font-extrabold" style={{ color: 'var(--danger)' }}>
-                  You Lost -${formatUsdc(totalUserStake)} USDC
+                  You Lost -${formatUsdc(netLoss)} USDC
                 </span>
               )}
             </div>
