@@ -113,6 +113,22 @@ async function evaluateMacroQuestion(
   return null
 }
 
+function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
+  const upper = question.toUpperCase()
+  const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
+  if (!pairMatch) return null
+  const [, base, quote] = pairMatch
+  if (!ASSET_MAP[base] || !ASSET_MAP[quote]) return null
+
+  const numMatch = question.match(/(?:OF|ABOVE|BELOW|THAN|AT|>|<)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:BTC|ETH|SOL)?/i)
+  if (!numMatch) return null
+  const target = Number(numMatch[1])
+  if (!Number.isFinite(target) || target <= 0) return null
+
+  const isBelow = /\b(BELOW|UNDER|LOWER|LESS THAN|<)\b/.test(upper)
+  return { base, quote, target, isAbove: !isBelow }
+}
+
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -246,9 +262,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       let proofMessage: string
 
       const macro = await evaluateMacroQuestion(m.question)
+      const ratio = !macro ? parseRatioQuestion(m.question) : null
+
       if (macro) {
         yesWins = macro.yesWins
         proofMessage = macro.proofMessage
+      } else if (ratio) {
+        const [baseQuote, quoteAsset] = await Promise.all([
+          fetchAssetPrice(ratio.base),
+          fetchAssetPrice(ratio.quote),
+        ])
+        if (!baseQuote || !quoteAsset) {
+          results.push({ id, status: 'skipped_ratio_price_unavailable', pair: `${ratio.base}/${ratio.quote}` })
+          continue
+        }
+        const currentRatio = baseQuote.price / quoteAsset.price
+        yesWins = ratio.isAbove ? currentRatio > ratio.target : currentRatio < ratio.target
+        proofMessage = `${ratio.base}/${ratio.quote} settled at ${currentRatio.toFixed(6)} ${ratio.quote} vs target ${ratio.target} ${ratio.quote} (${baseQuote.source}) → ${yesWins ? 'YES' : 'NO'} wins.`
       } else {
         const parsed = parseQuestion(m.question)
         if (!parsed) {
