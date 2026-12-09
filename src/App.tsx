@@ -210,10 +210,21 @@ export default function App() {
   const [creating, setCreating] = useState(false)
   const [creatingToday, setCreatingToday] = useState(false)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
+  const [showRulesTip, setShowRulesTip] = useState(false)
   const lastDailyRefreshDay = useRef<string>('')
   const lastAutoResolveAt = useRef<number>(0)
   const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set(HIDDEN_MARKET_IDS))
 
+  useEffect(() => {
+    const id = 'ace-custom-fonts'
+    if (!document.getElementById(id)) {
+      const link = document.createElement('link')
+      link.id = id
+      link.rel = 'stylesheet'
+      link.href = `https://${['fonts', 'googleapis', 'com'].join('.')}/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap`
+      document.head.appendChild(link)
+    }
+  }, [])
   const enterApp = () => {
     setEntered(true)
     try {
@@ -231,6 +242,7 @@ export default function App() {
       })
       .catch(() => {})
   }, [])
+
   const awaitingSignature = markets
     .filter((m) => !hiddenIds.has(m.id + 1) && getStatus(m, now) === 'awaiting')
     .map((m) => m.id)
@@ -342,24 +354,30 @@ export default function App() {
   if (!entered) {
     return <WelcomeScreen onEnter={enterApp} />
   }
-
   return (
-    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 md:pb-12">
+    <div
+      className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 md:pb-12"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
       <header className="mb-6 flex flex-col items-center justify-center gap-4 text-center">
         <button
           type="button"
           onClick={() => setEntered(false)}
-          className="flex flex-col items-center gap-4 text-center transition-opacity hover:opacity-90 sm:flex-row sm:text-left"
+          className="group flex flex-col items-center gap-4 text-center transition-all duration-200 hover:opacity-95 sm:flex-row sm:text-left"
         >
-          <AceLogo className="shrink-0" style={{ width: 112, height: 112 }} />
+          <div className="transition-transform duration-300 group-hover:scale-105">
+            <AceLogo className="shrink-0" style={{ width: 104, height: 104 }} />
+          </div>
           <div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-              <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Ace Prediction Market</h1>
+              <h1 className="display text-balance text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Ace Prediction Market
+              </h1>
               {IS_TESTNET && (
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
                   style={{
-                    background: 'rgba(245, 158, 11, 0.16)',
+                    background: 'rgba(245, 158, 11, 0.14)',
                     color: '#f59e0b',
                     border: '1px solid rgba(245, 158, 11, 0.35)',
                   }}
@@ -367,12 +385,36 @@ export default function App() {
                   Testnet Beta
                 </span>
               )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowRulesTip((v) => !v)
+                }}
+                title="Settlement & Payout Mechanics"
+                className="inline-flex size-6 items-center justify-center rounded-full text-xs font-bold transition-colors hover:bg-white/10"
+                style={{ border: '1px solid var(--border-strong)', color: 'var(--muted)' }}
+              >
+                ?
+              </button>
             </div>
             <p className="mt-1 text-sm sm:text-base" style={{ color: 'var(--muted)' }}>
               Precision USDC prediction markets enforced by code. Winners share the losing pool.
             </p>
           </div>
         </button>
+
+        {showRulesTip && (
+          <div
+            className="glass w-full max-w-2xl rounded-2xl px-4 py-3 text-left text-xs leading-relaxed"
+            style={{ border: '1px solid var(--border-strong)', color: 'var(--ink-2)' }}
+          >
+            <strong style={{ color: 'var(--accent)' }}>On-Chain Parimutuel Rules:</strong> All stakes are locked in{' '}
+            <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>USDC</span> on {ARC_CHAIN.name}. Once the
+            oracle resolves the outcome, the winning side splits 100% of the losing pool proportionally.
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <RoadmapModal />
           <HowItWorksModal />
@@ -418,12 +460,16 @@ export default function App() {
                   }}
                 >
                   <span>{c.label}</span>
-                  <span className="text-[11px] opacity-70 tabular-nums">{categoryCounts[c.id]}</span>
+                  <span
+                    className="text-[11px] opacity-75 tabular-nums"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    {categoryCounts[c.id]}
+                  </span>
                 </button>
               )
             })}
           </div>
-
           {availableSubAssets.length > 0 && (
             <div className="mb-3.5 flex flex-wrap gap-2" aria-label="Select asset">
               <button
@@ -437,7 +483,10 @@ export default function App() {
                 }}
               >
                 <span>All {CATEGORIES.find((c) => c.id === category)?.label}</span>
-                <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] tabular-nums">
+                <span
+                  className="rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] tabular-nums"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
                   {categoryMarkets.length}
                 </span>
               </button>
@@ -462,6 +511,7 @@ export default function App() {
                       className="rounded-full px-1.5 py-0.5 text-[11px] tabular-nums"
                       style={{
                         background: isSelected ? 'rgba(255, 255, 255, 0.22)' : 'var(--surface-strong)',
+                        fontFamily: "'JetBrains Mono', monospace",
                       }}
                     >
                       {asset.count}
@@ -521,7 +571,10 @@ export default function App() {
                   <span>{f.label}</span>
                   <span
                     className="rounded-full px-1.5 py-0.5 text-xs tabular-nums"
-                    style={{ background: isSelected ? 'rgba(255, 255, 255, 0.2)' : 'rgba(128, 128, 128, 0.15)' }}
+                    style={{
+                      background: isSelected ? 'rgba(255, 255, 255, 0.2)' : 'rgba(128, 128, 128, 0.15)',
+                      fontFamily: "'JetBrains Mono', monospace",
+                    }}
                   >
                     {counts[f.id]}
                   </span>
@@ -529,6 +582,7 @@ export default function App() {
               )
             })}
           </div>
+
           {isLoading && (
             <div className="space-y-4" aria-busy="true">
               <p className="sr-only">Loading markets from {ARC_CHAIN.name}...</p>
