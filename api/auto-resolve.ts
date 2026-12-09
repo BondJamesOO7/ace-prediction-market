@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createPublicClient, createWalletClient, http, parseAbi, type Address } from 'viem'
+import { createPublicClient, createWalletClient, fallback, http, parseAbi, type Address } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { base, baseSepolia } from 'viem/chains'
 
@@ -211,6 +211,25 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   return null
 }
 
+function buildRpcTransport(chainId: number) {
+  const customRpc = process.env.BASE_RPC_URL?.trim()
+  const urls =
+    chainId === 8453
+      ? [
+          ...(customRpc ? [customRpc] : []),
+          buildUrl(['mainnet', 'base', 'org'], ''),
+          buildUrl(['base-rpc', 'publicnode', 'com'], ''),
+          buildUrl(['base', 'drpc', 'org'], ''),
+        ]
+      : [
+          ...(customRpc ? [customRpc] : []),
+          buildUrl(['sepolia', 'base', 'org'], ''),
+          buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
+          buildUrl(['base-sepolia', 'drpc', 'org'], ''),
+        ]
+  return fallback(urls.map((u) => http(u, { timeout: 10_000, retryCount: 2 })))
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const rawPk = process.env.RESOLVER_PRIVATE_KEY?.replace(/\s+/g, '') ?? ''
@@ -228,10 +247,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
         : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215') as Address
 
-    const rpcUrl = process.env.BASE_RPC_URL?.trim() || undefined
-    const publicClient = createPublicClient({ chain, transport: http(rpcUrl) })
+    const transport = buildRpcTransport(chainId)
+    const publicClient = createPublicClient({ chain, transport })
     const account = privateKeyToAccount(pk)
-    const walletClient = createWalletClient({ account, chain, transport: http(rpcUrl) })
+    const walletClient = createWalletClient({ account, chain, transport })
 
     const [contractOwner, totalBig] = await Promise.all([
       publicClient.readContract({ address: marketAddress, abi: MARKET_ABI, functionName: 'owner' }),
