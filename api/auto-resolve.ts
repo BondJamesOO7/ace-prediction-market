@@ -213,21 +213,20 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
 
 function buildRpcTransport(chainId: number) {
   const customRpc = process.env.BASE_RPC_URL?.trim()
+  const hasValidCustom = customRpc && customRpc.startsWith('https://')
   const urls =
     chainId === 8453
       ? [
-          ...(customRpc ? [customRpc] : []),
           buildUrl(['mainnet', 'base', 'org'], ''),
           buildUrl(['base-rpc', 'publicnode', 'com'], ''),
-          buildUrl(['base', 'drpc', 'org'], ''),
+          ...(hasValidCustom ? [customRpc] : []),
         ]
       : [
-          ...(customRpc ? [customRpc] : []),
           buildUrl(['sepolia', 'base', 'org'], ''),
           buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
-          buildUrl(['base-sepolia', 'drpc', 'org'], ''),
+          ...(hasValidCustom ? [customRpc] : []),
         ]
-  return fallback(urls.map((u) => http(u, { timeout: 10_000, retryCount: 2 })))
+  return fallback(urls.map((u) => http(u, { timeout: 12_000, retryCount: 1 })))
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -261,13 +260,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const now = Math.floor(Date.now() / 1000)
     const results: unknown[] = []
 
-    for (let id = 1; id <= total; id++) {
-      const m = await publicClient.readContract({
+    const ids = Array.from({ length: total }, (_, idx) => idx + 1)
+    const batchMarkets = await publicClient.multicall({
+      contracts: ids.map((id) => ({
         address: marketAddress,
         abi: MARKET_ABI,
         functionName: 'getMarket',
         args: [BigInt(id)],
-      })
+      })),
+    })
+
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i]
+      const entry = batchMarkets[i]
+      if (entry.status !== 'success') continue
+      const m = entry.result
 
       if (m.resolved || now < Number(m.closeTime) + 120) continue
 
@@ -334,6 +341,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({ ok: true, chainId, marketAddress, contractOwner, resolver: account.address, resolvedCount: results.length, results })
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Unknown error' })
+    const cause = err instanceof Error && 'cause' in err ? String((err as { cause?: unknown }).cause) : undefined
+    return res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Unknown error', cause })
   }
 }
+
