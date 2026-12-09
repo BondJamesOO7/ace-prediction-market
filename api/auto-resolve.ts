@@ -49,42 +49,55 @@ function buildUrl(parts: string[], path: string): string {
 
 const http1Agent = new https.Agent({ keepAlive: false, ALPNProtocols: ['http/1.1'] })
 
-function rpcHttp1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-  const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-  const bodyStr = typeof init?.body === 'string' ? init.body : ''
+function http1Request(
+  targetUrl: string,
+  options: { method?: 'GET' | 'POST'; body?: string; headers?: Record<string, string> } = {},
+): Promise<{ status: number; text: string }> {
+  const method = options.method ?? 'GET'
+  const bodyStr = options.body
+  const headers: Record<string, string> = {
+    'User-Agent': 'Mozilla/5.0 (compatible; AceBot/1.0)',
+    Accept: 'application/json, text/plain, */*',
+    ...(options.headers ?? {}),
+  }
+  if (bodyStr !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    headers['Content-Length'] = String(Buffer.byteLength(bodyStr))
+  }
+
   return new Promise((resolve, reject) => {
-    const req = https.request(
-      targetUrl,
-      {
-        method: 'POST',
-        agent: http1Agent,
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(bodyStr),
-        },
-        timeout: 10_000,
-      },
-      (res) => {
-        const chunks: Buffer[] = []
-        res.on('data', (chunk: Buffer) => chunks.push(chunk))
-        res.on('end', () => {
-          resolve(new Response(Buffer.concat(chunks).toString('utf8'), { status: res.statusCode ?? 200 }))
-        })
-      },
-    )
-    req.on('timeout', () => req.destroy(new Error('Base RPC timeout')))
+    const req = https.request(targetUrl, { method, agent: http1Agent, headers, timeout: 6_000 }, (res) => {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const nextUrl = new URL(res.headers.location, targetUrl).toString()
+        res.resume()
+        http1Request(nextUrl, options).then(resolve, reject)
+        return
+      }
+      const chunks: Buffer[] = []
+      res.on('data', (chunk: Buffer) => chunks.push(chunk))
+      res.on('end', () => {
+        resolve({ status: res.statusCode ?? 200, text: Buffer.concat(chunks).toString('utf8') })
+      })
+    })
+    req.on('timeout', () => req.destroy(new Error(`Timeout: ${targetUrl}`)))
     req.on('error', reject)
-    req.write(bodyStr)
+    if (bodyStr !== undefined) req.write(bodyStr)
     req.end()
   })
 }
 
+async function rpcHttp1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+  const bodyStr = typeof init?.body === 'string' ? init.body : ''
+  const { status, text } = await http1Request(targetUrl, { method: 'POST', body: bodyStr })
+  return new Response(text, { status })
+}
+
 async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
   const url = buildUrl(['fred', 'stlouisfed', 'org'], `/graph/fredgraph.csv?id=${seriesId}`)
-  const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'User-Agent': 'Mozilla/5.0' } })
-  if (!res.ok) return []
-  const text = await res.text()
-  const lines = text.trim().split('\n').slice(1)
+  const res = await http1Request(url)
+  if (res.status < 200 || res.status >= 300) return []
+  const lines = res.text.trim().split('\n').slice(1)
   const rows: Array<{ date: string; value: number }> = []
   for (const line of lines) {
     const [date, rawVal] = line.split(',')
@@ -145,6 +158,7 @@ async function evaluateMacroQuestion(
 
   return null
 }
+
 function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
@@ -186,12 +200,11 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.kraken) {
     try {
       const url = buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${asset.kraken}`)
-      const res = await fetch(url, { signal: AbortSignal.timeout(4500) })
-      if (res.ok) {
-        const json = (await res.json()) as { result?: Record<string, { c?: string[] }> }
+      const res = await http1Request(url)
+      if (res.status >= 200 && res.status < 300) {
+        const json = JSON.parse(res.text) as { result?: Record<string, { c?: string[] }> }
         const entry = json.result ? Object.values(json.result).at(0) : undefined
-        const rawClose = entry?.c?.at(0)
-        const price = Number(rawClose)
+        const price = Number(entry?.c?.at(0))
         if (Number.isFinite(price) && price > 0) return { price, source: 'Kraken' }
       }
     } catch { /* next */ }
@@ -200,9 +213,9 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.llama) {
     try {
       const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
-      const res = await fetch(url, { signal: AbortSignal.timeout(4500) })
-      if (res.ok) {
-        const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
+      const res = await http1Request(url)
+      if (res.status >= 200 && res.status < 300) {
+        const json = JSON.parse(res.text) as { coins?: Record<string, { price?: number }> }
         const price = json.coins?.[asset.llama]?.price
         if (typeof price === 'number' && price > 0) return { price, source: 'DeFiLlama' }
       }
@@ -216,9 +229,9 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
         ['pro-api', 'coinmarketcap', 'com'],
         `/v1/cryptocurrency/quotes/latest?symbol=${asset.cmc}&convert=USD`,
       )
-      const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
-      if (res.ok) {
-        const json = (await res.json()) as {
+      const res = await http1Request(url, { headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
+      if (res.status >= 200 && res.status < 300) {
+        const json = JSON.parse(res.text) as {
           data?: Record<string, { quote?: { USD?: { price?: number } } }>
         }
         const price = json.data?.[asset.cmc]?.quote?.USD?.price
@@ -230,9 +243,9 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.yahoo) {
     try {
       const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
-      const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'User-Agent': 'Mozilla/5.0' } })
-      if (res.ok) {
-        const json = (await res.json()) as {
+      const res = await http1Request(url)
+      if (res.status >= 200 && res.status < 300) {
+        const json = JSON.parse(res.text) as {
           chart?: { result?: Array<{ meta?: { regularMarketPrice?: number } }> }
         }
         const price = json.chart?.result?.at(0)?.meta?.regularMarketPrice
