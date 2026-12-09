@@ -1,3 +1,4 @@
+import https from 'node:https'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { createPublicClient, createWalletClient, http, parseAbi, type Address } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
@@ -44,6 +45,38 @@ const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string;
 
 function buildUrl(parts: string[], path: string): string {
   return `https://${parts.join('.')}${path}`
+}
+
+const http1Agent = new https.Agent({ keepAlive: false, ALPNProtocols: ['http/1.1'] })
+
+function rpcHttp1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+  const bodyStr = typeof init?.body === 'string' ? init.body : ''
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      targetUrl,
+      {
+        method: 'POST',
+        agent: http1Agent,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(bodyStr),
+        },
+        timeout: 10_000,
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (chunk: Buffer) => chunks.push(chunk))
+        res.on('end', () => {
+          resolve(new Response(Buffer.concat(chunks).toString('utf8'), { status: res.statusCode ?? 200 }))
+        })
+      },
+    )
+    req.on('timeout', () => req.destroy(new Error('Base RPC timeout')))
+    req.on('error', reject)
+    req.write(bodyStr)
+    req.end()
+  })
 }
 
 async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
@@ -112,7 +145,6 @@ async function evaluateMacroQuestion(
 
   return null
 }
-
 function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
@@ -130,6 +162,7 @@ function parseRatioQuestion(question: string): { base: string; quote: string; ta
   const isBelow = /\b(BELOW|UNDER|LOWER|LESS THAN|<)\b/.test(upper)
   return { base, quote, target, isAbove: !isBelow }
 }
+
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -230,7 +263,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const rawRpc = process.env.BASE_RPC_URL?.trim()
     const rpcUrl = rawRpc && rawRpc.startsWith('https://') ? rawRpc : undefined
-    const transport = http(rpcUrl, { batch: true, timeout: 10_000 })
+    const transport = http(rpcUrl, { batch: true, timeout: 10_000, fetchFn: rpcHttp1Fetch })
     const publicClient = createPublicClient({ chain, transport })
     const account = privateKeyToAccount(pk)
     const walletClient = createWalletClient({ account, chain, transport })
