@@ -43,6 +43,26 @@ const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string;
   META: { yahoo: 'META' },
 }
 
+const MONTHS_MAP: Record<string, number> = {
+  JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+  JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
+}
+
+function getTargetResultUnix(question: string, closeTimeSec: number): number {
+  const m = question.match(/\bon\s+([A-Za-z]{3})\s+(\d{1,2})\s+at\s+(\d{1,2}):(\d{2})\s*UTC/i)
+  if (!m) return closeTimeSec + 120
+  const monthIdx = MONTHS_MAP[m[1].toUpperCase()]
+  if (monthIdx === undefined) return closeTimeSec + 120
+  const day = Number(m[2])
+  const hour = Number(m[3])
+  const minute = Number(m[4])
+  const closeDate = new Date(closeTimeSec * 1000)
+  let year = closeDate.getUTCFullYear()
+  if (closeDate.getUTCMonth() === 11 && monthIdx === 0) year += 1
+  const parsedUnix = Math.floor(Date.UTC(year, monthIdx, day, hour, minute, 0) / 1000)
+  return Math.max(closeTimeSec + 120, parsedUnix + 60)
+}
+
 function buildUrl(parts: string[], path: string): string {
   return `https://${parts.join('.')}${path}`
 }
@@ -158,7 +178,6 @@ async function evaluateMacroQuestion(
 
   return null
 }
-
 function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
@@ -306,7 +325,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (entry.status !== 'success') continue
       const m = entry.result
 
-      if (m.resolved || now < Number(m.closeTime) + 120) continue
+      const readyAtUnix = getTargetResultUnix(m.question, Number(m.closeTime))
+      if (m.resolved || now < readyAtUnix) continue
 
       const refundable = await publicClient.readContract({
         address: marketAddress,
