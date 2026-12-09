@@ -1,6 +1,5 @@
-import https from 'node:https'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createPublicClient, createWalletClient, fallback, http, parseAbi, type Address } from 'viem'
+import { createPublicClient, createWalletClient, http, parseAbi, type Address } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { base, baseSepolia } from 'viem/chains'
 
@@ -47,44 +46,9 @@ function buildUrl(parts: string[], path: string): string {
   return `https://${parts.join('.')}${path}`
 }
 
-function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-  const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-  const method = init?.method ?? (init?.body ? 'POST' : 'GET')
-  const bodyStr = typeof init?.body === 'string' ? init.body : undefined
-  const headers: Record<string, string> = { 'User-Agent': 'AcePredictionMarket/1.0' }
-  if (bodyStr) headers['Content-Type'] = 'application/json'
-  if (init?.headers) {
-    new Headers(init.headers).forEach((v, k) => {
-      headers[k] = v
-    })
-  }
-  if (bodyStr) headers['Content-Length'] = String(Buffer.byteLength(bodyStr))
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(targetUrl, { method, headers, timeout: 5_000 }, (res) => {
-      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        const nextUrl = new URL(res.headers.location, targetUrl).toString()
-        res.resume()
-        http1Fetch(nextUrl, init).then(resolve, reject)
-        return
-      }
-      const chunks: Buffer[] = []
-      res.on('data', (chunk: Buffer) => chunks.push(chunk))
-      res.on('end', () => {
-        const text = Buffer.concat(chunks).toString('utf8')
-        resolve(new Response(text, { status: res.statusCode ?? 200 }))
-      })
-    })
-    req.on('timeout', () => req.destroy(new Error('HTTP/1.1 request timeout')))
-    req.on('error', reject)
-    if (bodyStr) req.write(bodyStr)
-    req.end()
-  })
-}
-
 async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
   const url = buildUrl(['fred', 'stlouisfed', 'org'], `/graph/fredgraph.csv?id=${seriesId}`)
-  const res = await http1Fetch(url, { method: 'GET' })
+  const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'User-Agent': 'Mozilla/5.0' } })
   if (!res.ok) return []
   const text = await res.text()
   const lines = text.trim().split('\n').slice(1)
@@ -148,6 +112,7 @@ async function evaluateMacroQuestion(
 
   return null
 }
+
 function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
@@ -165,7 +130,6 @@ function parseRatioQuestion(question: string): { base: string; quote: string; ta
   const isBelow = /\b(BELOW|UNDER|LOWER|LESS THAN|<)\b/.test(upper)
   return { base, quote, target, isAbove: !isBelow }
 }
-
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -186,28 +150,28 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   const asset = ASSET_MAP[symbol]
   if (!asset) return null
 
-  if (asset.llama) {
-    try {
-      const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
-      const res = await http1Fetch(url, { method: 'GET' })
-      if (res.ok) {
-        const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
-        const price = json.coins?.[asset.llama]?.price
-        if (typeof price === 'number' && price > 0) return { price, source: 'DeFiLlama' }
-      }
-    } catch { /* next */ }
-  }
-
   if (asset.kraken) {
     try {
       const url = buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${asset.kraken}`)
-      const res = await http1Fetch(url, { method: 'GET' })
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) })
       if (res.ok) {
         const json = (await res.json()) as { result?: Record<string, { c?: string[] }> }
         const entry = json.result ? Object.values(json.result).at(0) : undefined
         const rawClose = entry?.c?.at(0)
         const price = Number(rawClose)
         if (Number.isFinite(price) && price > 0) return { price, source: 'Kraken' }
+      }
+    } catch { /* next */ }
+  }
+
+  if (asset.llama) {
+    try {
+      const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) })
+      if (res.ok) {
+        const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
+        const price = json.coins?.[asset.llama]?.price
+        if (typeof price === 'number' && price > 0) return { price, source: 'DeFiLlama' }
       }
     } catch { /* next */ }
   }
@@ -219,7 +183,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
         ['pro-api', 'coinmarketcap', 'com'],
         `/v1/cryptocurrency/quotes/latest?symbol=${asset.cmc}&convert=USD`,
       )
-      const res = await http1Fetch(url, { method: 'GET', headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
       if (res.ok) {
         const json = (await res.json()) as {
           data?: Record<string, { quote?: { USD?: { price?: number } } }>
@@ -233,7 +197,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.yahoo) {
     try {
       const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
-      const res = await http1Fetch(url, { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0' } })
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'User-Agent': 'Mozilla/5.0' } })
       if (res.ok) {
         const json = (await res.json()) as {
           chart?: { result?: Array<{ meta?: { regularMarketPrice?: number } }> }
@@ -245,26 +209,6 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   }
 
   return null
-}
-
-function buildRpcTransport(chainId: number) {
-  const customRpc = process.env.BASE_RPC_URL?.trim()
-  const hasValidCustom = customRpc && customRpc.startsWith('https://')
-  const urls =
-    chainId === 8453
-      ? [
-          ...(hasValidCustom ? [customRpc] : []),
-          buildUrl(['base-rpc', 'publicnode', 'com'], ''),
-          buildUrl(['base', 'drpc', 'org'], ''),
-          buildUrl(['mainnet', 'base', 'org'], ''),
-        ]
-      : [
-          ...(hasValidCustom ? [customRpc] : []),
-          buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
-          buildUrl(['base-sepolia', 'drpc', 'org'], ''),
-          buildUrl(['sepolia', 'base', 'org'], ''),
-        ]
-  return fallback(urls.map((u) => http(u, { timeout: 5_000, retryCount: 0, fetchFn: http1Fetch })))
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -284,7 +228,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? '0x3009f6e4db56bbf0bd7e86cbafaa81505e96182d'
         : '0xdc54b1845ed9c02396dcdf0615ec7da6f7bcc215') as Address
 
-    const transport = buildRpcTransport(chainId)
+    const rawRpc = process.env.BASE_RPC_URL?.trim()
+    const rpcUrl = rawRpc && rawRpc.startsWith('https://') ? rawRpc : undefined
+    const transport = http(rpcUrl, { batch: true, timeout: 10_000 })
     const publicClient = createPublicClient({ chain, transport })
     const account = privateKeyToAccount(pk)
     const walletClient = createWalletClient({ account, chain, transport })
