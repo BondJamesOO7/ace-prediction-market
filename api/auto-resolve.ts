@@ -1,3 +1,4 @@
+import https from 'node:https'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { createPublicClient, createWalletClient, fallback, http, parseAbi, type Address } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
@@ -44,6 +45,34 @@ const ASSET_MAP: Record<string, { llama?: string; cmc?: string; kraken?: string;
 
 function buildUrl(parts: string[], path: string): string {
   return `https://${parts.join('.')}${path}`
+}
+
+function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+  const method = init?.method ?? 'POST'
+  const bodyStr = typeof init?.body === 'string' ? init.body : undefined
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (init?.headers) {
+    new Headers(init.headers).forEach((v, k) => {
+      headers[k] = v
+    })
+  }
+  if (bodyStr) headers['Content-Length'] = String(Buffer.byteLength(bodyStr))
+
+  return new Promise((resolve, reject) => {
+    const req = https.request(targetUrl, { method, headers, timeout: 12_000 }, (res) => {
+      const chunks: Buffer[] = []
+      res.on('data', (chunk: Buffer) => chunks.push(chunk))
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8')
+        resolve(new Response(text, { status: res.statusCode ?? 200 }))
+      })
+    })
+    req.on('timeout', () => req.destroy(new Error('HTTP/1.1 RPC timeout')))
+    req.on('error', reject)
+    if (bodyStr) req.write(bodyStr)
+    req.end()
+  })
 }
 
 async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
@@ -112,7 +141,6 @@ async function evaluateMacroQuestion(
 
   return null
 }
-
 function parseRatioQuestion(question: string): { base: string; quote: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const pairMatch = upper.match(/\b([A-Z]{2,6})\/([A-Z]{2,6})\b/)
@@ -130,6 +158,7 @@ function parseRatioQuestion(question: string): { base: string; quote: string; ta
   const isBelow = /\b(BELOW|UNDER|LOWER|LESS THAN|<)\b/.test(upper)
   return { base, quote, target, isAbove: !isBelow }
 }
+
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -226,7 +255,7 @@ function buildRpcTransport(chainId: number) {
           buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
           ...(hasValidCustom ? [customRpc] : []),
         ]
-  return fallback(urls.map((u) => http(u, { timeout: 12_000, retryCount: 1 })))
+  return fallback(urls.map((u) => http(u, { timeout: 12_000, retryCount: 1, fetchFn: http1Fetch })))
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -345,4 +374,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Unknown error', cause })
   }
 }
-
