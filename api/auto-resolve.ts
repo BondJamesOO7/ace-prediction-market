@@ -61,7 +61,7 @@ function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<
   if (bodyStr) headers['Content-Length'] = String(Buffer.byteLength(bodyStr))
 
   return new Promise((resolve, reject) => {
-    const req = https.request(targetUrl, { method, headers, timeout: 12_000 }, (res) => {
+    const req = https.request(targetUrl, { method, headers, timeout: 5_000 }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         const nextUrl = new URL(res.headers.location, targetUrl).toString()
         res.resume()
@@ -253,16 +253,18 @@ function buildRpcTransport(chainId: number) {
   const urls =
     chainId === 8453
       ? [
-          buildUrl(['mainnet', 'base', 'org'], ''),
-          buildUrl(['base-rpc', 'publicnode', 'com'], ''),
           ...(hasValidCustom ? [customRpc] : []),
+          buildUrl(['base-rpc', 'publicnode', 'com'], ''),
+          buildUrl(['base', 'drpc', 'org'], ''),
+          buildUrl(['mainnet', 'base', 'org'], ''),
         ]
       : [
-          buildUrl(['sepolia', 'base', 'org'], ''),
-          buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
           ...(hasValidCustom ? [customRpc] : []),
+          buildUrl(['base-sepolia-rpc', 'publicnode', 'com'], ''),
+          buildUrl(['base-sepolia', 'drpc', 'org'], ''),
+          buildUrl(['sepolia', 'base', 'org'], ''),
         ]
-  return fallback(urls.map((u) => http(u, { timeout: 12_000, retryCount: 1, fetchFn: http1Fetch })))
+  return fallback(urls.map((u) => http(u, { timeout: 5_000, retryCount: 0, fetchFn: http1Fetch })))
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
