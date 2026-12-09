@@ -49,9 +49,10 @@ function buildUrl(parts: string[], path: string): string {
 
 function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const targetUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-  const method = init?.method ?? 'POST'
+  const method = init?.method ?? (init?.body ? 'POST' : 'GET')
   const bodyStr = typeof init?.body === 'string' ? init.body : undefined
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const headers: Record<string, string> = { 'User-Agent': 'AcePredictionMarket/1.0' }
+  if (bodyStr) headers['Content-Type'] = 'application/json'
   if (init?.headers) {
     new Headers(init.headers).forEach((v, k) => {
       headers[k] = v
@@ -61,6 +62,12 @@ function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<
 
   return new Promise((resolve, reject) => {
     const req = https.request(targetUrl, { method, headers, timeout: 12_000 }, (res) => {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const nextUrl = new URL(res.headers.location, targetUrl).toString()
+        res.resume()
+        http1Fetch(nextUrl, init).then(resolve, reject)
+        return
+      }
       const chunks: Buffer[] = []
       res.on('data', (chunk: Buffer) => chunks.push(chunk))
       res.on('end', () => {
@@ -68,7 +75,7 @@ function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<
         resolve(new Response(text, { status: res.statusCode ?? 200 }))
       })
     })
-    req.on('timeout', () => req.destroy(new Error('HTTP/1.1 RPC timeout')))
+    req.on('timeout', () => req.destroy(new Error('HTTP/1.1 request timeout')))
     req.on('error', reject)
     if (bodyStr) req.write(bodyStr)
     req.end()
@@ -77,7 +84,7 @@ function http1Fetch(input: string | URL | Request, init?: RequestInit): Promise<
 
 async function fetchFredSeries(seriesId: string): Promise<Array<{ date: string; value: number }>> {
   const url = buildUrl(['fred', 'stlouisfed', 'org'], `/graph/fredgraph.csv?id=${seriesId}`)
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })
+  const res = await http1Fetch(url, { method: 'GET' })
   if (!res.ok) return []
   const text = await res.text()
   const lines = text.trim().split('\n').slice(1)
@@ -182,7 +189,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.llama) {
     try {
       const url = buildUrl(['coins', 'llama', 'fi'], `/prices/current/${asset.llama}`)
-      const res = await fetch(url)
+      const res = await http1Fetch(url, { method: 'GET' })
       if (res.ok) {
         const json = (await res.json()) as { coins?: Record<string, { price?: number }> }
         const price = json.coins?.[asset.llama]?.price
@@ -194,7 +201,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.kraken) {
     try {
       const url = buildUrl(['api', 'kraken', 'com'], `/0/public/Ticker?pair=${asset.kraken}`)
-      const res = await fetch(url)
+      const res = await http1Fetch(url, { method: 'GET' })
       if (res.ok) {
         const json = (await res.json()) as { result?: Record<string, { c?: string[] }> }
         const entry = json.result ? Object.values(json.result).at(0) : undefined
@@ -212,7 +219,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
         ['pro-api', 'coinmarketcap', 'com'],
         `/v1/cryptocurrency/quotes/latest?symbol=${asset.cmc}&convert=USD`,
       )
-      const res = await fetch(url, { headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
+      const res = await http1Fetch(url, { method: 'GET', headers: { 'X-CMC_PRO_API_KEY': cmcKey } })
       if (res.ok) {
         const json = (await res.json()) as {
           data?: Record<string, { quote?: { USD?: { price?: number } } }>
@@ -226,7 +233,7 @@ async function fetchAssetPrice(symbol: string): Promise<{ price: number; source:
   if (asset.yahoo) {
     try {
       const url = buildUrl(['query1', 'finance', 'yahoo', 'com'], `/v8/finance/chart/${asset.yahoo}?interval=1m&range=1d`)
-      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })
+      const res = await http1Fetch(url, { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0' } })
       if (res.ok) {
         const json = (await res.json()) as {
           chart?: { result?: Array<{ meta?: { regularMarketPrice?: number } }> }
