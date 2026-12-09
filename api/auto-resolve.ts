@@ -120,7 +120,9 @@ function parseRatioQuestion(question: string): { base: string; quote: string; ta
   const [, base, quote] = pairMatch
   if (!ASSET_MAP[base] || !ASSET_MAP[quote]) return null
 
-  const numMatch = question.match(/(?:OF|ABOVE|BELOW|THAN|AT|>|<)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:BTC|ETH|SOL)?/i)
+  const numMatch =
+    question.match(/(?:THAN|ABOVE|BELOW|OF|>|<)\s*([0-9]+(?:\.[0-9]+)?)(?!\s*:)/i) ??
+    question.match(/([0-9]+\.[0-9]+)\s*(?:BTC|ETH|SOL|USD)?\??$/i)
   if (!numMatch) return null
   const target = Number(numMatch[1])
   if (!Number.isFinite(target) || target <= 0) return null
@@ -128,7 +130,6 @@ function parseRatioQuestion(question: string): { base: string; quote: string; ta
   const isBelow = /\b(BELOW|UNDER|LOWER|LESS THAN|<)\b/.test(upper)
   return { base, quote, target, isAbove: !isBelow }
 }
-
 function parseQuestion(question: string): { symbol: string; target: number; isAbove: boolean } | null {
   const upper = question.toUpperCase()
   const symbol = Object.keys(ASSET_MAP).find((key) => new RegExp(`\\b${key}\\b`).test(upper))
@@ -144,6 +145,7 @@ function parseQuestion(question: string): { symbol: string; target: number; isAb
   const isBelow = /\b(BELOW|UNDER|LESS THAN|<)\b/.test(upper)
   return { symbol, target, isAbove: !isBelow }
 }
+
 async function fetchAssetPrice(symbol: string): Promise<{ price: number; source: string } | null> {
   const asset = ASSET_MAP[symbol]
   if (!asset) return null
