@@ -15,6 +15,11 @@ interface TodayMarketsSheetProps {
 
 type HorizonId = '4h' | '8h' | '12h' | 'daily'
 
+interface PriceEntry {
+  spot: number
+  nyseOpen: number | null
+}
+
 interface DailyCandidate {
   id: string
   symbol: string
@@ -60,7 +65,7 @@ function formatUtcDateTime(unixSec: number): string {
 }
 
 function buildCandidates(
-  prices: Record<string, number>,
+  prices: Record<string, PriceEntry>,
   existing: MarketView[],
   horizon: HorizonId,
 ): DailyCandidate[] {
@@ -80,7 +85,7 @@ function buildCandidates(
     const targetLabel = formatUtcDateTime(resultUnix)
 
     for (const item of CORE_CRYPTOS) {
-      const spot = prices[item.symbol]
+      const spot = prices[item.symbol]?.spot
       if (!spot || spot <= 0) continue
       const formattedPrice = `$${spot.toLocaleString('en-US', {
         minimumFractionDigits: item.decimals,
@@ -113,9 +118,8 @@ function buildCandidates(
   const isNyseTradingDay = nyseWeekday >= 1 && nyseWeekday <= 5
   const nyseBetCloseUnix = nyseResultUtc - 2 * 3600
   const nyseDateStr = formatUtcDay(nyseDateObj)
-
   for (const item of CORE_CRYPTOS) {
-    const spot = prices[item.symbol]
+    const spot = prices[item.symbol]?.spot
     if (!spot || spot <= 0) continue
     const formattedPrice = `$${spot.toLocaleString('en-US', {
       minimumFractionDigits: item.decimals,
@@ -133,12 +137,14 @@ function buildCandidates(
       isEquity: false,
     })
   }
+
   for (const item of DAILY_EXTRA_ASSETS) {
     if (item.isNyse && !isNyseTradingDay) continue
-    const spot = prices[item.symbol]
-    if (!spot || spot <= 0) continue
+    const entry = prices[item.symbol]
+    const referencePrice = item.isNyse ? (entry?.nyseOpen ?? entry?.spot) : entry?.spot
+    if (!referencePrice || referencePrice <= 0) continue
 
-    const formattedPrice = `$${spot.toLocaleString('en-US', {
+    const formattedPrice = `$${referencePrice.toLocaleString('en-US', {
       minimumFractionDigits: item.decimals,
       maximumFractionDigits: item.decimals,
     })}`
@@ -155,14 +161,14 @@ function buildCandidates(
       question,
       closeUnix: item.isNyse ? nyseBetCloseUnix : cryptoBetCloseUnix,
       scheduleLabel: item.isNyse
-        ? 'NYSE Session (Mon–Fri): Bets close 16:00 BRT · Result 18:00 BRT (21:00 UTC)'
+        ? 'NYSE Open Ref (Mon–Fri): Bets close 16:00 BRT · Result 18:00 BRT (21:00 UTC)'
         : 'Crypto & RWA 24/7: Bets close 19:00 BRT · Result 21:00 BRT (00:00 UTC)',
       isEquity: item.isNyse,
     })
   }
 
-  const ethSpot = prices['ETH']
-  const btcSpot = prices['BTC']
+  const ethSpot = prices['ETH']?.spot
+  const btcSpot = prices['BTC']?.spot
   if (ethSpot && btcSpot && ethSpot > 0 && btcSpot > 0) {
     const ratio = (ethSpot / btcSpot).toFixed(6)
     const ratioQuestion = `Will ETH/BTC close higher on ${cryptoDateStr} at 00:00 UTC than ${ratio} BTC?`
@@ -204,7 +210,7 @@ function TodayMarketsForm({
   const { writeContractAsync } = useWriteContract()
 
   const [horizon, setHorizon] = useState<HorizonId>('daily')
-  const [priceMap, setPriceMap] = useState<Record<string, number>>({})
+  const [priceMap, setPriceMap] = useState<Record<string, PriceEntry>>({})
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [seedPerSide, setSeedPerSide] = useState<number>(1)
   const [loadingPrices, setLoadingPrices] = useState(true)
@@ -214,13 +220,17 @@ function TodayMarketsForm({
     let cancelled = false
     fetch('/api/market-data')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { assets?: Array<{ symbol?: string; price?: number | null }> } | null) => {
+      .then((data: { assets?: Array<{ symbol?: string; price?: number | null; nyseOpen?: number | null }> } | null) => {
         if (cancelled) return
-        const map: Record<string, number> = {}
+        const map: Record<string, PriceEntry> = {}
         if (Array.isArray(data?.assets)) {
           for (const a of data.assets) {
             if (a?.symbol && typeof a.price === 'number' && a.price > 0) {
-              map[a.symbol.toUpperCase().split(' ')[0]] = a.price
+              const key = a.symbol.toUpperCase().split(' ')[0]
+              map[key] = {
+                spot: a.price,
+                nyseOpen: typeof a.nyseOpen === 'number' && a.nyseOpen > 0 ? a.nyseOpen : null,
+              }
             }
           }
         }
@@ -236,7 +246,6 @@ function TodayMarketsForm({
       cancelled = true
     }
   }, [markets])
-
   const candidates = buildCandidates(priceMap, markets, horizon)
 
   const handleSelectHorizon = (next: HorizonId) => {
@@ -332,6 +341,7 @@ function TodayMarketsForm({
       setProgress(null)
     }
   }
+
   return (
     <div className="space-y-4">
       <div>
@@ -374,8 +384,8 @@ function TodayMarketsForm({
               <strong>21:00 BRT (00:00 UTC)</strong>.
             </p>
             <p className="mt-0.5">
-              • <strong>NYSE Session (PAXG Gold &amp; NVDA, Mon–Fri):</strong> Bets close <strong>16:00 BRT</strong> ·
-              Result at <strong>18:00 BRT (21:00 UTC)</strong>.
+              • <strong>NYSE Open Ref (PAXG Gold &amp; NVDA, Mon–Fri):</strong> Anchored to NYSE open (11:30 BRT) ·
+              Bets close <strong>16:00 BRT</strong> · Result at <strong>18:00 BRT (21:00 UTC)</strong>.
             </p>
           </>
         ) : (
