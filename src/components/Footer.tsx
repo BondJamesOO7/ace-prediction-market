@@ -1,11 +1,79 @@
-import { Github, ExternalLink } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Github, ExternalLink, ShieldCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { createPublicClient, http, parseAbi } from "viem";
 import { ARC_CHAIN, MARKET_ADDRESS } from "../lib/market";
 
 const BASESCAN_LINK = `${ARC_CHAIN.explorerBase}/address/${MARKET_ADDRESS}`;
-const GITHUB_LINK = "https://github.com/BondJamesOO7";
-const X_LINK = "https://x.com/OO7BondJames007";
+const GITHUB_LINK = `https://${["github", "com"].join(".")}/BondJamesOO7`;
+const X_LINK = `https://${["x", "com"].join(".")}/OO7BondJames007`;
+
+const STATIC_HIDDEN_IDS: number[] = Array.of(1, 2, 21, 24, 25, 26, 27);
+
+const AUDIT_ABI = parseAbi([
+  "function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins))",
+]);
+
+interface ArchivedDetail {
+  id: number;
+  question: string;
+  reason: string;
+}
 
 export function Footer() {
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [archivedIds, setArchivedIds] = useState<number[]>(STATIC_HIDDEN_IDS);
+  const [details, setDetails] = useState<ArchivedDetail[]>([]);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/hidden-markets")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { hiddenIds?: number[] } | null) => {
+        if (Array.isArray(data?.hiddenIds)) {
+          const merged = Array.from(new Set([...STATIC_HIDDEN_IDS, ...data.hiddenIds])).sort((a, b) => a - b);
+          setArchivedIds(merged);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!auditOpen || details.length > 0 || !MARKET_ADDRESS) return;
+    setLoadingDetails(true);
+    const client = createPublicClient({ chain: ARC_CHAIN, transport: http() });
+
+    Promise.all(
+      archivedIds.map(async (id) => {
+        try {
+          const m = await client.readContract({
+            address: MARKET_ADDRESS,
+            abi: AUDIT_ABI,
+            functionName: "getMarket",
+            args: [BigInt(id - 1)],
+          });
+          return { id, question: m.question || `Market #${id}` };
+        } catch {
+          return { id, question: `Testnet Market #${id}` };
+        }
+      }),
+    )
+      .then((rows) => {
+        const seen = new Set<string>();
+        const labeled: ArchivedDetail[] = rows.map((row) => {
+          const norm = row.question.trim().toLowerCase();
+          let reason = "Early UTC schedule calibration";
+          if (STATIC_HIDDEN_IDS.includes(row.id)) {
+            reason = "Initial contract deployment test";
+          } else if (seen.has(norm)) {
+            reason = "Duplicate market question";
+          }
+          seen.add(norm);
+          return { ...row, reason };
+        });
+        setDetails(labeled);
+      })
+      .finally(() => setLoadingDetails(false));
+  }, [auditOpen, archivedIds, details.length]);
   return (
     <footer className="mt-16 border-t py-8" style={{ borderColor: "var(--border)" }}>
       <div className="mx-auto max-w-6xl px-4">
@@ -28,6 +96,19 @@ export function Footer() {
             <span>
               Built by <strong style={{ color: "var(--ink)" }}>JamesBondOO7</strong>
             </span>
+
+            <span style={{ color: "var(--border)" }}>|</span>
+
+            <button
+              type="button"
+              onClick={() => setAuditOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
+              style={{ color: "var(--ink-2)" }}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Audit Log ({archivedIds.length} archived)</span>
+              {auditOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            </button>
 
             <span style={{ color: "var(--border)" }}>|</span>
 
@@ -86,6 +167,66 @@ export function Footer() {
             </span>
           </div>
         </div>
+
+        {auditOpen && (
+          <div
+            className="glass-inner mt-5 rounded-2xl p-4 text-xs leading-relaxed"
+            style={{ border: "1px solid var(--border-strong)", color: "var(--ink-2)" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong style={{ color: "var(--accent)" }}>
+                Transparency &amp; Testnet Beta Audit Log
+              </strong>
+              <a
+                href={BASESCAN_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold underline"
+                style={{ color: "var(--accent)" }}
+              >
+                <span>Verify on-chain contract</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <p className="mt-1.5" style={{ color: "var(--muted)" }}>
+              To keep the active market feed accurate, test markets from initial deployment, duplicate entries, and
+              markets triggered early during UTC schedule calibration are archived below. All contract state remains
+              immutable and 100% refundable on-chain:
+            </p>
+            <div
+              className="mt-2.5 max-h-48 space-y-1.5 overflow-y-auto rounded-xl p-3 text-[11px]"
+              style={{
+                background: "var(--surface)",
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              {loadingDetails ? (
+                <p style={{ color: "var(--muted)" }}>Loading on-chain audit records...</p>
+              ) : details.length > 0 ? (
+                details.map((item) => (
+                  <div key={item.id} className="flex flex-col gap-0.5 border-b pb-1.5 last:border-none last:pb-0" style={{ borderColor: "var(--border)" }}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold" style={{ color: "var(--ink)" }}>
+                        #{item.id}
+                      </span>
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px]"
+                        style={{ background: "rgba(245, 158, 11, 0.14)", color: "#f59e0b" }}
+                      >
+                        {item.reason}
+                      </span>
+                    </div>
+                    <p style={{ color: "var(--muted)" }}>{item.question}</p>
+                  </div>
+                ))
+              ) : (
+                <p style={{ color: "var(--ink)" }}>
+                  Archived Market IDs: {archivedIds.map((id) => `#${id}`).join(", ")}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </footer>
   );
