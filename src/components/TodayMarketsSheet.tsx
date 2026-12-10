@@ -64,6 +64,19 @@ function formatUtcDateTime(unixSec: number): string {
   return `${formatUtcDay(d)} at ${hh}:${mm} UTC`
 }
 
+function getSprintResultUnix(nowUnix: number, hours: number): number {
+  const nextHourUnix = (Math.floor(nowUnix / 3600) + 1) * 3600
+  return nextHourUnix + hours * 3600
+}
+
+function isHorizonAllowedBeforeMidnight(now: Date, horizon: HorizonId): boolean {
+  if (horizon === 'daily') return true
+  const nowUnix = Math.floor(now.getTime() / 1000)
+  const nextMidnightUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0) / 1000
+  const hours = horizon === '4h' ? 4 : horizon === '8h' ? 8 : 12
+  return getSprintResultUnix(nowUnix, hours) <= nextMidnightUtc
+}
+
 function buildCandidates(
   prices: Record<string, PriceEntry>,
   existing: MarketView[],
@@ -78,9 +91,9 @@ function buildCandidates(
   const list: DailyCandidate[] = []
 
   if (horizon !== 'daily') {
+    if (!isHorizonAllowedBeforeMidnight(now, horizon)) return []
     const hours = horizon === '4h' ? 4 : horizon === '8h' ? 8 : 12
-    const nextHourUnix = (Math.floor(nowUnix / 3600) + 1) * 3600
-    const resultUnix = nextHourUnix + hours * 3600
+    const resultUnix = getSprintResultUnix(nowUnix, hours)
     const betCloseUnix = resultUnix - 15 * 60
     const targetLabel = formatUtcDateTime(resultUnix)
 
@@ -99,13 +112,12 @@ function buildCandidates(
         symbol: item.symbol,
         question,
         closeUnix: betCloseUnix,
-        scheduleLabel: `${hours}h Sprint: Bets close 15m prior · Result at ${targetLabel}`,
+        scheduleLabel: `${hours}h Sprint (before 00:00 UTC): Bets close 15m prior · Result at ${targetLabel}`,
         isEquity: false,
       })
     }
     return list
   }
-
   const nextMidnightUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0) / 1000
   const cryptoBetCloseUnix = nextMidnightUtc - 2 * 3600
   const cryptoDateStr = formatUtcDay(new Date(nextMidnightUtc * 1000))
@@ -118,6 +130,7 @@ function buildCandidates(
   const isNyseTradingDay = nyseWeekday >= 1 && nyseWeekday <= 5
   const nyseBetCloseUnix = nyseResultUtc - 2 * 3600
   const nyseDateStr = formatUtcDay(nyseDateObj)
+
   for (const item of CORE_CRYPTOS) {
     const spot = prices[item.symbol]?.spot
     if (!spot || spot <= 0) continue
@@ -215,7 +228,6 @@ function TodayMarketsForm({
   const [seedPerSide, setSeedPerSide] = useState<number>(1)
   const [loadingPrices, setLoadingPrices] = useState(true)
   const [progress, setProgress] = useState<string | null>(null)
-
   useEffect(() => {
     let cancelled = false
     fetch('/api/market-data')
@@ -246,6 +258,8 @@ function TodayMarketsForm({
       cancelled = true
     }
   }, [markets])
+
+  const nowDate = new Date()
   const candidates = buildCandidates(priceMap, markets, horizon)
 
   const handleSelectHorizon = (next: HorizonId) => {
@@ -268,13 +282,14 @@ function TodayMarketsForm({
   const wrongChain = chainId !== ARC_CHAIN_ID
   const busy = progress !== null
 
-  const handleRunBatch = async () => {
-    if (!MARKET_ADDRESS || !address || !publicClient || chosen.length === 0) return
+  const createItems = async (itemsToCreate: DailyCandidate[], closeAfter: boolean) => {
+    if (!MARKET_ADDRESS || !address || !publicClient || itemsToCreate.length === 0) return
+    const batchSeedUsdc = itemsToCreate.length * seedPerSide * 2
 
     try {
       if (seedPerSide > 0) {
-        setProgress(`Approving ${totalSeedUsdc} USDC total seed...`)
-        const totalRaw = parseUnits(String(totalSeedUsdc), 6)
+        setProgress(`Approving ${batchSeedUsdc} USDC seed...`)
+        const totalRaw = parseUnits(String(batchSeedUsdc), 6)
         const approveHash = await writeContractAsync({
           address: USDC_ADDRESS,
           abi: erc20Abi,
@@ -294,9 +309,9 @@ function TodayMarketsForm({
 
       const sideRaw = seedPerSide > 0 ? parseUnits(String(seedPerSide), 6) : 0n
 
-      for (let i = 0; i < chosen.length; i++) {
-        const item = chosen[i]
-        setProgress(`Creating ${item.symbol} (${i + 1}/${chosen.length})...`)
+      for (let i = 0; i < itemsToCreate.length; i++) {
+        const item = itemsToCreate[i]
+        setProgress(`Creating ${item.symbol} (${i + 1}/${itemsToCreate.length})...`)
         const createHash = await writeContractAsync({
           address: MARKET_ADDRESS,
           ...market,
@@ -307,7 +322,7 @@ function TodayMarketsForm({
         await publicClient.waitForTransactionReceipt({ hash: createHash })
 
         if (sideRaw > 0n) {
-          setProgress(`Seeding YES on ${item.symbol} (${i + 1}/${chosen.length})...`)
+          setProgress(`Seeding YES on ${item.symbol} (${i + 1}/${itemsToCreate.length})...`)
           const yesHash = await writeContractAsync({
             address: MARKET_ADDRESS,
             ...market,
@@ -317,7 +332,7 @@ function TodayMarketsForm({
           })
           await publicClient.waitForTransactionReceipt({ hash: yesHash })
 
-          setProgress(`Seeding NO on ${item.symbol} (${i + 1}/${chosen.length})...`)
+          setProgress(`Seeding NO on ${item.symbol} (${i + 1}/${itemsToCreate.length})...`)
           const noHash = await writeContractAsync({
             address: MARKET_ADDRESS,
             ...market,
@@ -331,41 +346,49 @@ function TodayMarketsForm({
         nextMarketId += 1n
       }
 
-      toast.success(`${chosen.length} ${horizon} markets created!`)
+      toast.success(
+        itemsToCreate.length === 1
+          ? `${itemsToCreate[0].symbol} market created!`
+          : `${itemsToCreate.length} ${horizon} markets created!`,
+      )
       onDone()
-      onClose()
+      if (closeAfter) onClose()
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Batch creation interrupted'
+      const msg = err instanceof Error ? err.message : 'Creation interrupted'
       if (!msg.toLowerCase().includes('rejected')) toast.error(msg)
     } finally {
       setProgress(null)
     }
   }
-
   return (
     <div className="space-y-4">
       <div>
         <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
-          Market Duration (Horizon)
+          Market Duration (Cutoff: 00:00 UTC / 21:00 BRT)
         </span>
         <div className="grid grid-cols-4 gap-2">
           {HORIZONS.map((h) => {
+            const allowed = isHorizonAllowedBeforeMidnight(nowDate, h.id)
             const active = horizon === h.id
             return (
               <button
                 key={h.id}
                 type="button"
-                disabled={busy}
+                disabled={busy || !allowed}
+                title={allowed ? h.label : 'Disabled: result would exceed 00:00 UTC cutoff'}
                 onClick={() => handleSelectHorizon(h.id)}
-                className="flex min-h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold transition-colors"
+                className="flex min-h-10 flex-col items-center justify-center rounded-xl px-2 py-1 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
                 style={{
                   background: active ? 'var(--accent)' : 'var(--surface-strong)',
                   color: active ? 'var(--accent-ink)' : 'var(--ink-2)',
                   border: active ? '1px solid transparent' : '1px solid var(--border)',
                 }}
               >
-                <Clock className="size-3 shrink-0" />
-                <span>{h.label}</span>
+                <span className="flex items-center gap-1">
+                  <Clock className="size-3 shrink-0" />
+                  <span>{h.label}</span>
+                </span>
+                {!allowed && <span className="text-[9px] font-normal">Past 00:00 UTC</span>}
               </button>
             )
           })}
@@ -390,8 +413,8 @@ function TodayMarketsForm({
           </>
         ) : (
           <p className="mt-1">
-            • <strong>4 Core Cryptos (BTC, ETH, SOL, HYPE):</strong> Anchored to live spot price right now. Bets
-            close <strong>15 min</strong> before the {horizon} mark.
+            • <strong>4 Core Cryptos (BTC, ETH, SOL, HYPE):</strong> Anchored to live spot price. Only windows that
+            settle at or before <strong>00:00 UTC (21:00 BRT)</strong> are enabled.
           </p>
         )}
       </div>
@@ -402,43 +425,62 @@ function TodayMarketsForm({
         </div>
       ) : candidates.length === 0 ? (
         <p className="py-6 text-center text-sm" style={{ color: 'var(--muted)' }}>
-          All {horizon} markets for this window are already open!
+          {!isHorizonAllowedBeforeMidnight(nowDate, horizon)
+            ? `Too late in the UTC day for a ${horizon} market — select a shorter window or Daily.`
+            : `All ${horizon} markets for this window are already open!`}
         </p>
       ) : (
         <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
           {candidates.map((c) => {
             const active = selected.has(c.id)
             return (
-              <button
+              <div
                 key={c.id}
-                type="button"
-                disabled={busy}
-                onClick={() => toggle(c.id)}
-                className="flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors"
+                className="flex items-center gap-2.5 rounded-2xl p-3 transition-colors"
                 style={{
                   background: active ? 'var(--surface-strong)' : 'var(--surface)',
                   border: active ? '1px solid var(--border-strong)' : '1px solid var(--border)',
                 }}
               >
-                <span
-                  className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded"
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => toggle(c.id)}
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                >
+                  <span
+                    className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded"
+                    style={{
+                      background: active ? 'var(--accent)' : 'transparent',
+                      border: active ? 'none' : '1px solid var(--subtle)',
+                      color: 'var(--accent-ink)',
+                    }}
+                  >
+                    {active && <Check className="size-3 stroke-[3]" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold leading-snug sm:text-sm" style={{ color: 'var(--ink)' }}>
+                      {c.question}
+                    </p>
+                    <p className="mt-1 text-[11px]" style={{ color: 'var(--subtle)' }}>
+                      {c.scheduleLabel}
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy || wrongChain}
+                  onClick={() => createItems([c], false)}
+                  className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-40"
                   style={{
-                    background: active ? 'var(--accent)' : 'transparent',
-                    border: active ? 'none' : '1px solid var(--subtle)',
+                    background: 'var(--accent)',
                     color: 'var(--accent-ink)',
                   }}
                 >
-                  {active && <Check className="size-3 stroke-[3]" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold leading-snug sm:text-sm" style={{ color: 'var(--ink)' }}>
-                    {c.question}
-                  </p>
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--subtle)' }}>
-                    {c.scheduleLabel}
-                  </p>
-                </div>
-              </button>
+                  Create
+                </button>
+              </div>
             )
           })}
         </div>
@@ -470,7 +512,8 @@ function TodayMarketsForm({
         </div>
         {chosen.length > 0 && (
           <p className="mt-2 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
-            Total seed: <strong>{totalSeedUsdc} USDC</strong> ({chosen.length} markets)
+            Batch seed: <strong>{totalSeedUsdc} USDC</strong> ({chosen.length} selected) · Single market seed:{' '}
+            <strong>{seedPerSide * 2} USDC</strong>
           </p>
         )}
       </div>
@@ -478,11 +521,11 @@ function TodayMarketsForm({
       <button
         type="button"
         disabled={!wrongChain && (chosen.length === 0 || busy)}
-        onClick={wrongChain ? () => switchChain({ chainId: ARC_CHAIN_ID }) : handleRunBatch}
+        onClick={wrongChain ? () => switchChain({ chainId: ARC_CHAIN_ID }) : () => createItems(chosen, true)}
         className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-        <span>{wrongChain ? 'Switch to Base' : progress ?? `Create ${chosen.length} ${horizon} markets`}</span>
+        <span>{wrongChain ? 'Switch to Base' : progress ?? `Create ${chosen.length} selected markets`}</span>
       </button>
     </div>
   )
