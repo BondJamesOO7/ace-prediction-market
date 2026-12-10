@@ -30,7 +30,8 @@ export function Footer() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { hiddenIds?: number[] } | null) => {
         if (Array.isArray(data?.hiddenIds)) {
-          const merged = Array.from(new Set([...STATIC_HIDDEN_IDS, ...data.hiddenIds])).sort((a, b) => a - b);
+          const validIds = data.hiddenIds.filter((n) => Number.isInteger(n) && n > 0);
+          const merged = Array.from(new Set([...STATIC_HIDDEN_IDS, ...validIds])).sort((a, b) => a - b);
           setArchivedIds(merged);
         }
       })
@@ -39,40 +40,61 @@ export function Footer() {
 
   useEffect(() => {
     if (!auditOpen || details.length > 0 || !MARKET_ADDRESS) return;
+    let cancelled = false;
     setLoadingDetails(true);
-    const client = createPublicClient({ chain: ARC_CHAIN, transport: http() });
 
-    Promise.all(
-      archivedIds.map(async (id) => {
-        try {
-          const m = await client.readContract({
+    const loadRecords = async () => {
+      try {
+        const client = createPublicClient({ chain: ARC_CHAIN, transport: http() });
+        const batch = await client.multicall({
+          contracts: archivedIds.map((id) => ({
             address: MARKET_ADDRESS,
             abi: AUDIT_ABI,
-            functionName: "getMarket",
-            args: [BigInt(id - 1)],
-          });
-          return { id, question: m.question || `Market #${id}` };
-        } catch {
-          return { id, question: `Testnet Market #${id}` };
-        }
-      }),
-    )
-      .then((rows) => {
+            functionName: "getMarket" as const,
+            args: [BigInt(id)],
+          })),
+        });
+
+        if (cancelled) return;
         const seen = new Set<string>();
-        const labeled: ArchivedDetail[] = rows.map((row) => {
-          const norm = row.question.trim().toLowerCase();
+        const labeled: ArchivedDetail[] = archivedIds.map((id, idx) => {
+          const entry = batch[idx];
+          const q =
+            entry && entry.status === "success" && entry.result?.question
+              ? entry.result.question
+              : `Testnet Market #${id}`;
+          const norm = q.trim().toLowerCase();
           let reason = "Early UTC schedule calibration";
-          if (STATIC_HIDDEN_IDS.includes(row.id)) {
+          if (STATIC_HIDDEN_IDS.includes(id)) {
             reason = "Initial contract deployment test";
           } else if (seen.has(norm)) {
             reason = "Duplicate market question";
           }
           seen.add(norm);
-          return { ...row, reason };
+          return { id, question: q, reason };
         });
         setDetails(labeled);
-      })
-      .finally(() => setLoadingDetails(false));
+      } catch {
+        if (!cancelled) {
+          setDetails(
+            archivedIds.map((id) => ({
+              id,
+              question: `Testnet Market #${id}`,
+              reason: STATIC_HIDDEN_IDS.includes(id)
+                ? "Initial contract deployment test"
+                : "Archived testnet market",
+            })),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingDetails(false);
+      }
+    };
+
+    loadRecords();
+    return () => {
+      cancelled = true;
+    };
   }, [auditOpen, archivedIds, details.length]);
   return (
     <footer className="mt-16 border-t py-8" style={{ borderColor: "var(--border)" }}>
