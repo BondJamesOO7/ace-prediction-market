@@ -200,6 +200,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
   const [hiding, setHiding] = useState(false)
   const [autoSettling, setAutoSettling] = useState(false)
+  const [showSim, setShowSim] = useState(false)
   const displayQuestion = translateMarketQuestion(data.question, locale)
   const assetTheme = getMarketTheme(data.question)
   const status = getStatus(data, now)
@@ -456,7 +457,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setSpotOpacity(1)}
       onMouseLeave={handleMouseLeave}
-      className="glass relative overflow-hidden rounded-3xl p-6"
+      className="glass relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4"
       style={{
         border: cardBorder,
         backgroundColor: cardTint,
@@ -468,198 +469,215 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       }}
     >
       <div
-        className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
+        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300"
         style={{
           opacity: spotOpacity,
           background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(${assetTheme.spotRgb}, 0.16), transparent 45%)`,
         }}
       />
 
-      <div className="relative z-10">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="inline-block size-2 rounded-full" style={{ background: STATUS_STYLE[status].color }} />
-            <span className="uppercase tracking-[0.1em]" style={{ color: STATUS_STYLE[status].color }}>
-              {STATUS_STYLE[status].label}
-            </span>
-            <span style={{ color: 'var(--subtle)' }}>· #{displayNumber}</span>
-            {userWon && (
-              <span className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider" style={{ background: 'rgba(34, 197, 94, 0.18)', color: 'var(--success)' }}>
-                Won
+      <div className="relative z-10 flex h-full flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+              <span className="inline-block size-2 rounded-full" style={{ background: STATUS_STYLE[status].color }} />
+              <span className="uppercase tracking-[0.08em]" style={{ color: STATUS_STYLE[status].color }}>
+                {STATUS_STYLE[status].label}
               </span>
-            )}
-            {userLost && (
-              <span className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider" style={{ background: 'rgba(239, 68, 68, 0.18)', color: 'var(--danger)' }}>
-                Lost
+              <span style={{ color: 'var(--subtle)' }}>· #{displayNumber}</span>
+              {userWon && (
+                <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style={{ background: 'rgba(34, 197, 94, 0.18)', color: 'var(--success)' }}>
+                  Won
+                </span>
+              )}
+              {userLost && (
+                <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style={{ background: 'rgba(239, 68, 68, 0.18)', color: 'var(--danger)' }}>
+                  Lost
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1 text-[11px] tabular-nums" style={{ color: 'var(--muted)' }}>
+                <Clock className="size-3" /> {timing}
               </span>
-            )}
+              <a href={shareUrl} target="_blank" rel="noopener noreferrer" title="Share market on X" aria-label="Share market on X" className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-opacity hover:opacity-80" style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}>
+                <Share2 className="size-3" />
+                <span>Share</span>
+              </a>
+              {isAdmin && (
+                <button type="button" disabled={hiding} onClick={handleHide} title="Hide market globally (Admin)" className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-semibold transition-opacity hover:opacity-80 disabled:opacity-40" style={{ background: 'rgba(232, 109, 122, 0.14)', color: 'var(--danger)' }}>
+                  <EyeOff className="size-3" />
+                  <span>{hiding ? '...' : 'Hide'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1 text-xs tabular-nums" style={{ color: 'var(--muted)' }}>
-              <Clock className="size-3.5" /> {timing}
-            </span>
-            <a href={shareUrl} target="_blank" rel="noopener noreferrer" title="Share market on X" aria-label="Share market on X" className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-opacity hover:opacity-80" style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}>
-              <Share2 className="size-3" />
-              <span>Share</span>
-            </a>
-            {isAdmin && (
-              <button type="button" disabled={hiding} onClick={handleHide} title="Hide market globally (Admin)" className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40" style={{ background: 'rgba(232, 109, 122, 0.14)', color: 'var(--danger)' }}>
-                <EyeOff className="size-3" />
-                <span>{hiding ? '...' : 'Hide'}</span>
+          <div className="mt-2.5 flex items-center gap-3">
+            <AssetIcon ticker={assetTheme.ticker} color={assetTheme.border} />
+            <h3 className="display text-balance text-base font-bold leading-snug tracking-tight sm:text-[17px]" style={{ color: 'var(--ink)' }}>
+              {displayQuestion}
+            </h3>
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--subtle)' }}>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span>Creator <span className="mono">{shortAddress(data.creator)}</span></span>
+              {creatorOnTimePct !== null && (
+                <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--success)' }}>
+                  <ShieldCheck className="size-3" />
+                  <span>{creatorSettledCount}/{creatorClosedMarkets.length} on-time</span>
+                </span>
+              )}
+            </div>
+            {status === 'open' && (
+              <button
+                type="button"
+                onClick={() => setShowSim((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold transition-colors hover:opacity-85"
+                style={{
+                  background: showSim ? 'var(--accent)' : 'var(--surface-strong)',
+                  color: showSim ? 'var(--accent-ink)' : 'var(--ink-2)',
+                }}
+              >
+                <Calculator className="size-3" />
+                <span>{showSim ? 'Hide sim' : 'Simulator'}</span>
               </button>
             )}
           </div>
-        </div>
 
-        <div className="mt-3 flex items-start gap-3.5">
-          <AssetIcon ticker={assetTheme.ticker} color={assetTheme.border} />
-          <h3 className="display text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
-            {displayQuestion}
-          </h3>
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--subtle)' }}>
-          <span>Creator <span className="mono">{shortAddress(data.creator)}</span></span>
-          {creatorOnTimePct !== null && (
-            <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--success)' }}>
-              <ShieldCheck className="size-3.5" />
-              <span>{creatorSettledCount}/{creatorClosedMarkets.length} on-time</span>
-            </span>
+          {targetDistanceInfo && parsedAsset && (
+            <div className="mt-2.5 border-t pt-2.5 text-[11px]" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+                <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--ink-2)' }}>
+                  <Activity className="size-3" style={{ color: 'var(--accent)' }} />
+                  <span>{parsedAsset.display} <strong style={{ color: 'var(--ink)' }}>{targetDistanceInfo.spotFormatted}</strong></span>
+                  <span style={{ color: 'var(--subtle)' }}>/ {parsedAsset.targetFormatted}</span>
+                </span>
+                <span className="font-semibold" style={{ color: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b' }}>
+                  {targetDistanceInfo.statusText}
+                </span>
+              </div>
+              <div className="relative mt-1.5 h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
+                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${targetDistanceInfo.barPercent}%`, background: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b' }} />
+                <div title="Target threshold" className="absolute bottom-0 top-0 w-0.5" style={{ left: '50%', background: 'var(--ink)' }} />
+              </div>
+            </div>
           )}
         </div>
 
-        {targetDistanceInfo && parsedAsset && (
-          <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
-              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--ink-2)' }}>
-                <Activity className="size-3.5" style={{ color: 'var(--accent)' }} />
-                <span>{parsedAsset.display} spot <strong style={{ color: 'var(--ink)' }}>{targetDistanceInfo.spotFormatted}</strong></span>
-                <span style={{ color: 'var(--subtle)' }}>/ target {parsedAsset.targetFormatted}</span>
-              </span>
-              <span className="font-semibold" style={{ color: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b' }}>
-                {targetDistanceInfo.statusText}
-              </span>
+        <div>
+          <div className="mt-2.5 border-t pt-2.5" style={{ borderColor: 'var(--border)' }}>
+            <div className="mb-1 flex items-baseline justify-between text-xs font-bold tabular-nums">
+              <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`} <span className="font-normal text-[11px]" style={{ color: 'var(--subtle)' }}>({formatUsdc(data.totalYes)})</span></span>
+              <span className="text-[11px] font-medium" style={{ color: 'var(--subtle)' }}>Pool {formatUsdc(pool)} USDC</span>
+              <span style={{ color: 'var(--danger)' }}><span className="font-normal text-[11px]" style={{ color: 'var(--subtle)' }}>({formatUsdc(data.totalNo)})</span> NO {pct === null ? '-' : `${Math.round(100 - yes)}%`}</span>
             </div>
-            <div className="relative mt-2 h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
-              <div className="h-full rounded-full transition-all duration-500" style={{ width: `${targetDistanceInfo.barPercent}%`, background: targetDistanceInfo.yesCurrentlyWinning ? 'var(--success)' : '#f59e0b' }} />
-              <div title="Target threshold" className="absolute bottom-0 top-0 w-0.5" style={{ left: '50%', background: 'var(--ink)' }} />
+            <div className="flex h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
+              {pct !== null && (
+                <>
+                  <div className="transition-all duration-500" style={{ width: `${yes}%`, background: 'var(--success)' }} />
+                  <div className="transition-all duration-500" style={{ width: `${100 - yes}%`, background: 'var(--danger)' }} />
+                </>
+              )}
             </div>
           </div>
-        )}
+          {status === 'open' && showSim && (
+            <div className="mt-2.5 border-t pt-2.5 text-[11px]" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--muted)' }}>
+                  <Calculator className="size-3" style={{ color: 'var(--accent)' }} />
+                  <span>Payout simulator</span>
+                </span>
+                <div className="flex items-center gap-1">
+                  {SIM_AMOUNTS.map((amt) => (
+                    <button key={amt} type="button" onClick={() => setSimAmount(amt)} className="min-h-6 rounded-md px-1.5 text-[10px] font-bold tabular-nums transition-all duration-150 active:scale-95" style={{ background: simAmount === amt ? 'var(--accent)' : 'var(--surface-strong)', color: simAmount === amt ? 'var(--accent-ink)' : 'var(--ink-2)' }}>
+                      ${amt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                <span style={{ color: 'var(--muted)' }}>YES: <strong className="font-bold" style={{ color: 'var(--success)' }}>+${estYesWin.toFixed(2)} USDC</strong></span>
+                <span style={{ color: 'var(--muted)' }}>NO: <strong className="font-bold" style={{ color: 'var(--danger)' }}>+${estNoWin.toFixed(2)} USDC</strong></span>
+              </div>
+            </div>
+          )}
 
-        <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-          <div className="mb-1.5 flex items-baseline justify-between text-sm font-bold tabular-nums">
-            <span style={{ color: 'var(--success)' }}>YES {pct === null ? '-' : `${Math.round(yes)}%`}</span>
-            <span className="text-xs font-medium" style={{ color: 'var(--subtle)' }}>Pool {formatUsdc(pool)} USDC</span>
-            <span style={{ color: 'var(--danger)' }}>NO {pct === null ? '-' : `${Math.round(100 - yes)}%`}</span>
-          </div>
-          <div className="flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--surface-strong)' }}>
-            {pct !== null && (
-              <>
-                <div className="transition-all duration-500" style={{ width: `${yes}%`, background: 'var(--success)' }} />
-                <div className="transition-all duration-500" style={{ width: `${100 - yes}%`, background: 'var(--danger)' }} />
-              </>
+          {(status === 'resolved' || (status === 'refund' && proof)) && (
+            <div className="mt-2.5 border-t pt-2.5 text-xs" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-1.5">
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }} />
+                  {proof ? (
+                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                      <strong style={{ color: 'var(--ink)' }}>{proof.source}:</strong> {proof.symbol} closed at{' '}
+                      <strong style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
+                      <strong style={{ color: 'var(--ink)' }}>{proof.targetPrice}</strong> ({proof.settledAt}).
+                    </p>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                      Outcome verified and recorded on Base.
+                    </p>
+                  )}
+                </div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
+                  {status === 'refund' ? 'NO WON (REFUND)' : data.yesWins ? 'YES WON' : 'NO WON'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {hasPosition && (
+            <div className="mt-2.5 rounded-xl px-3 py-2 text-[11px] tabular-nums" style={{ background: userWon ? 'rgba(34, 197, 94, 0.12)' : userLost ? 'rgba(239, 68, 68, 0.12)' : 'var(--surface-strong)', border: userWon ? '1px solid rgba(34, 197, 94, 0.35)' : userLost ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid var(--border)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div>
+                  <span style={{ color: 'var(--subtle)' }}>Your position: </span>
+                  {data.yesStake > 0n && <span className="font-semibold" style={{ color: 'var(--success)' }}>{formatUsdc(data.yesStake)} YES</span>}
+                  {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
+                  {data.noStake > 0n && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{formatUsdc(data.noStake)} NO</span>}
+                  {data.claimed && <span style={{ color: 'var(--subtle)' }}> · claimed</span>}
+                </div>
+                {userWon && <span className="text-xs font-extrabold" style={{ color: 'var(--success)' }}>You Won +${formatUsdc(wonGain)} USDC</span>}
+                {userLost && <span className="text-xs font-extrabold" style={{ color: 'var(--danger)' }}>You Lost -${formatUsdc(netLoss)} USDC</span>}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 space-y-2">
+            {status === 'open' && (
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => onBet(data, true)} className="min-h-10 rounded-xl text-xs font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]" style={{ background: 'rgba(141,216,159,0.16)', color: 'var(--success)', border: '1px solid rgba(141,216,159,0.35)' }}>Bet YES</button>
+                <button onClick={() => onBet(data, false)} className="min-h-10 rounded-xl text-xs font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]" style={{ background: 'rgba(232,109,122,0.16)', color: 'var(--danger)', border: '1px solid rgba(232,109,122,0.35)' }}>Bet NO</button>
+              </div>
+            )}
+            {canResolve && (
+              <div className="grid grid-cols-2 gap-2">
+                <button disabled={resolveBusy} onClick={() => resolve(true)} className="btn-primary flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold disabled:opacity-40">
+                  {resolveBusy && <Loader2 className="size-3.5 animate-spin" />}
+                  {resolveTx.isPending ? 'Confirm in wallet...' : 'YES happened'}
+                </button>
+                <button disabled={resolveBusy} onClick={() => resolve(false)} className="min-h-10 rounded-xl text-xs font-semibold transition-colors hover:bg-white/15 disabled:opacity-40" style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}>NO happened</button>
+              </div>
+            )}
+            {status === 'awaiting' && !canResolve && (
+              <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
+                {autoSettling && <Loader2 className="size-3 animate-spin" />}
+                <span>
+                  {secondsUntilResolve > 0
+                    ? `Waiting 2-minute oracle confirmation window (${formatMmSs(secondsUntilResolve)} remaining)...`
+                    : 'Fetching verified oracle outcome & settling automatically...'}
+                </span>
+              </p>
+            )}
+            {canClaim && (
+              <button disabled={claimBusy} onClick={claim} className="btn-primary flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-all active:scale-[0.99] disabled:opacity-40">
+                {claimBusy && <Loader2 className="size-3.5 animate-spin" />}
+                {claimTx.isPending ? 'Confirm in wallet...' : claimTx.isConfirming ? 'Confirming...' : `${data.refundable ? 'Take refund' : 'Claim'} ${formatUsdc(data.payout)} USDC`}
+              </button>
             )}
           </div>
-          <div className="mt-1.5 flex justify-between text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
-            <span>{formatUsdc(data.totalYes)} USDC</span>
-            <span>{formatUsdc(data.totalNo)} USDC</span>
-          </div>
-        </div>
-        {status === 'open' && (
-          <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--muted)' }}>
-                <Calculator className="size-3.5" style={{ color: 'var(--accent)' }} />
-                <span>Payout simulator</span>
-              </span>
-              <div className="flex items-center gap-1">
-                {SIM_AMOUNTS.map((amt) => (
-                  <button key={amt} type="button" onClick={() => setSimAmount(amt)} className="min-h-7 rounded-lg px-2 text-[11px] font-bold tabular-nums transition-all duration-150 active:scale-95" style={{ background: simAmount === amt ? 'var(--accent)' : 'var(--surface-strong)', color: simAmount === amt ? 'var(--accent-ink)' : 'var(--ink-2)' }}>
-                    ${amt}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 tabular-nums">
-              <span style={{ color: 'var(--muted)' }}>YES payout: <strong className="font-bold" style={{ color: 'var(--success)' }}>+${estYesWin.toFixed(2)} USDC</strong></span>
-              <span style={{ color: 'var(--muted)' }}>NO payout: <strong className="font-bold" style={{ color: 'var(--danger)' }}>+${estNoWin.toFixed(2)} USDC</strong></span>
-            </div>
-          </div>
-        )}
-        {(status === 'resolved' || (status === 'refund' && proof)) && (
-          <div className="mt-4 border-t pt-3.5 text-sm" style={{ borderColor: 'var(--border)' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }} />
-                {proof ? (
-                  <p className="text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--ink-2)' }}>
-                    <strong style={{ color: 'var(--ink)' }}>{proof.source}:</strong> {proof.symbol} closed at{' '}
-                    <strong style={{ color: 'var(--accent)' }}>{proof.settledPrice}</strong> vs target{' '}
-                    <strong style={{ color: 'var(--ink)' }}>{proof.targetPrice}</strong> ({proof.settledAt}).
-                  </p>
-                ) : (
-                  <p className="text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--ink-2)' }}>
-                    Outcome verified and recorded on Base.
-                  </p>
-                )}
-              </div>
-              <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
-                {status === 'refund' ? 'NO WON (REFUND)' : data.yesWins ? 'YES WON' : 'NO WON'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {hasPosition && (
-          <div className="mt-4 rounded-2xl p-3.5 text-xs tabular-nums sm:text-sm" style={{ background: userWon ? 'rgba(34, 197, 94, 0.12)' : userLost ? 'rgba(239, 68, 68, 0.12)' : 'var(--surface-strong)', border: userWon ? '1px solid rgba(34, 197, 94, 0.35)' : userLost ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid var(--border)' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span style={{ color: 'var(--subtle)' }}>Your position: </span>
-                {data.yesStake > 0n && <span className="font-semibold" style={{ color: 'var(--success)' }}>{formatUsdc(data.yesStake)} YES</span>}
-                {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
-                {data.noStake > 0n && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{formatUsdc(data.noStake)} NO</span>}
-                {data.claimed && <span style={{ color: 'var(--subtle)' }}> · claimed</span>}
-              </div>
-              {userWon && <span className="text-sm font-extrabold" style={{ color: 'var(--success)' }}>You Won +${formatUsdc(wonGain)} USDC</span>}
-              {userLost && <span className="text-sm font-extrabold" style={{ color: 'var(--danger)' }}>You Lost -${formatUsdc(netLoss)} USDC</span>}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-4 space-y-2">
-          {status === 'open' && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button onClick={() => onBet(data, true)} className="min-h-12 rounded-2xl text-sm font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]" style={{ background: 'rgba(141,216,159,0.16)', color: 'var(--success)', border: '1px solid rgba(141,216,159,0.35)' }}>Bet YES</button>
-              <button onClick={() => onBet(data, false)} className="min-h-12 rounded-2xl text-sm font-bold transition-all duration-150 hover:brightness-110 active:scale-[0.98]" style={{ background: 'rgba(232,109,122,0.16)', color: 'var(--danger)', border: '1px solid rgba(232,109,122,0.35)' }}>Bet NO</button>
-            </div>
-          )}
-          {canResolve && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button disabled={resolveBusy} onClick={() => resolve(true)} className="btn-primary flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40">
-                {resolveBusy && <Loader2 className="size-4 animate-spin" />}
-                {resolveTx.isPending ? 'Confirm in wallet...' : 'YES happened'}
-              </button>
-              <button disabled={resolveBusy} onClick={() => resolve(false)} className="min-h-12 rounded-2xl text-sm font-semibold transition-colors hover:bg-white/15 disabled:opacity-40" style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}>NO happened</button>
-            </div>
-          )}
-          {status === 'awaiting' && !canResolve && (
-            <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
-              {autoSettling && <Loader2 className="size-3.5 animate-spin" />}
-              <span>
-                {secondsUntilResolve > 0
-                  ? `Waiting 2-minute oracle confirmation window (${formatMmSs(secondsUntilResolve)} remaining)...`
-                  : 'Fetching verified oracle outcome & settling automatically...'}
-              </span>
-            </p>
-          )}
-          {canClaim && (
-            <button disabled={claimBusy} onClick={claim} className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-all active:scale-[0.99] disabled:opacity-40">
-              {claimBusy && <Loader2 className="size-4 animate-spin" />}
-              {claimTx.isPending ? 'Confirm in wallet...' : claimTx.isConfirming ? 'Confirming...' : `${data.refundable ? 'Take refund' : 'Claim'} ${formatUsdc(data.payout)} USDC`}
-            </button>
-          )}
         </div>
       </div>
     </article>
