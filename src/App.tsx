@@ -176,7 +176,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'mine', label: 'My bets' },
 ]
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 12
 
 function getMarketText(market: MarketView): string {
   const record = market as unknown as Record<string, unknown>
@@ -225,6 +225,7 @@ export default function App() {
       document.head.appendChild(link)
     }
   }, [])
+
   const enterApp = () => {
     setEntered(true)
     try {
@@ -354,9 +355,10 @@ export default function App() {
   if (!entered) {
     return <WelcomeScreen onEnter={enterApp} />
   }
+
   return (
     <div
-      className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 md:pb-12"
+      className="mx-auto min-h-dvh max-w-[1440px] px-4 pb-24 pt-6 md:pb-12"
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       <header className="mb-6 flex flex-col items-center justify-center gap-4 text-center">
@@ -442,7 +444,7 @@ export default function App() {
           onCreateToday={() => setCreatingToday(true)}
         />
 
-        <main>
+        <main className="min-w-0">
           <div className="mb-3 flex gap-1.5 overflow-x-auto border-b pb-2.5" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label="Market categories">
             {CATEGORIES.map((c) => {
               const isSelected = category === c.id
@@ -584,9 +586,9 @@ export default function App() {
           </div>
 
           {isLoading && (
-            <div className="space-y-4" aria-busy="true">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
               <p className="sr-only">Loading markets from {ARC_CHAIN.name}...</p>
-              {[0, 1, 2].map((idx) => (
+              {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
                   className="glass animate-pulse space-y-4 rounded-3xl p-6"
@@ -610,7 +612,6 @@ export default function App() {
               ))}
             </div>
           )}
-
           {isError && !isLoading && (
             <div className="glass rounded-3xl p-6 text-sm" style={{ color: 'var(--muted)' }}>
               Could not load markets. Check your connection and{' '}
@@ -634,21 +635,50 @@ export default function App() {
             </div>
           )}
 
-          <div className="space-y-4">
-            {visible.map((m) => (
-              <div key={m.id} className="transition-transform duration-200 hover:-translate-y-0.5">
-                <MarketCard
-                  data={m}
-                  allMarkets={markets}
-                  now={now}
-                  owner={owner}
-                  onBet={(market, isYes) => setBet({ market, isYes })}
-                  onChanged={refetchAll}
-                  onHidden={(id) => setHiddenIds((prev) => new Set([...prev, id]))}
-                />
+          {(() => {
+            const count = visible.length
+            const useTwoByTwo = count <= 4
+            const rem = count % 3
+
+            return (
+              <div
+                className={
+                  useTwoByTwo
+                    ? 'grid grid-cols-1 gap-4 md:grid-cols-2'
+                    : 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6'
+                }
+              >
+                {visible.map((m, idx) => {
+                  let colClass = 'h-full transition-transform duration-200 hover:-translate-y-0.5'
+
+                  if (!useTwoByTwo) {
+                    colClass += ' xl:col-span-2'
+                    if (rem === 1 && idx === count - 1) {
+                      colClass += ' xl:col-start-3'
+                    } else if (rem === 2 && idx === count - 2) {
+                      colClass += ' xl:col-start-2'
+                    } else if (rem === 2 && idx === count - 1) {
+                      colClass += ' xl:col-start-4'
+                    }
+                  }
+
+                  return (
+                    <div key={m.id} className={colClass}>
+                      <MarketCard
+                        data={m}
+                        allMarkets={markets}
+                        now={now}
+                        owner={owner}
+                        onBet={(market, isYes) => setBet({ market, isYes })}
+                        onChanged={refetchAll}
+                        onHidden={(id) => setHiddenIds((prev) => new Set([...prev, id]))}
+                      />
+                    </div>
+                  )
+                })}
               </div>
-            ))}
-          </div>
+            )
+          })()}
 
           {hasMore && (
             <div className="mt-6 flex flex-col items-center gap-2">
