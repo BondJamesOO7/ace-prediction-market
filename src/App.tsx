@@ -637,30 +637,15 @@ export default function App() {
 
           {(() => {
             const count = visible.length
-            const useTwoByTwo = count <= 4
-            const rem = count % 3
+            const hasOddLast = count % 2 === 1
 
             return (
-              <div
-                className={
-                  useTwoByTwo
-                    ? 'grid grid-cols-1 gap-4 md:grid-cols-2'
-                    : 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6'
-                }
-              >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                 {visible.map((m, idx) => {
-                  let colClass = 'h-full transition-transform duration-200 hover:-translate-y-0.5'
-
-                  if (!useTwoByTwo) {
-                    colClass += ' xl:col-span-2'
-                    if (rem === 1 && idx === count - 1) {
-                      colClass += ' xl:col-start-3'
-                    } else if (rem === 2 && idx === count - 2) {
-                      colClass += ' xl:col-start-2'
-                    } else if (rem === 2 && idx === count - 1) {
-                      colClass += ' xl:col-start-4'
-                    }
-                  }
+                  const isCenteredLast = hasOddLast && idx === count - 1
+                  const colClass = `h-full md:col-span-2 transition-transform duration-200 hover:-translate-y-0.5${
+                    isCenteredLast ? ' md:col-start-2' : ''
+                  }`
 
                   return (
                     <div key={m.id} className={colClass}>
