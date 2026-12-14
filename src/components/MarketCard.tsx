@@ -6,6 +6,7 @@ import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
 import { useLocale } from '@/lib/LocaleContext'
 import { translateMarketQuestion } from '@/lib/translateContent'
+import { getMarketTheme } from '@/lib/marketTheme'
 import {
   MARKET_ADDRESS,
   RESOLUTION_WINDOW_SECONDS,
@@ -113,6 +114,7 @@ async function getInternalMarketPrices(): Promise<Record<string, number>> {
 
   return apiPricesInFlight
 }
+
 interface ParsedMarketAsset {
   display: string
   targetNum: number
@@ -162,7 +164,6 @@ function parseMarketAsset(question: string): ParsedMarketAsset | null {
     isRatio: false,
   }
 }
-
 function formatUtcCloseTime(unixSeconds: number): string {
   const d = new Date(unixSeconds * 1000)
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -199,6 +200,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const [hiding, setHiding] = useState(false)
   const [autoSettling, setAutoSettling] = useState(false)
   const displayQuestion = translateMarketQuestion(data.question, locale)
+  const assetTheme = getMarketTheme(data.question)
   const status = getStatus(data, now)
   const pct = yesPercent(data)
   const yes = pct ?? 50
@@ -207,6 +209,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const resolveTargetTime = data.closeTime + RESOLVE_DELAY_SECONDS
   const secondsUntilResolve = Math.max(0, resolveTargetTime - now)
   const displayNumber = data.id + 1
+
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
     if (!cardRef.current) return
     const rect = cardRef.current.getBoundingClientRect()
@@ -309,6 +312,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   const isAdmin = !!me && (me === ADMIN_ADDRESS || me === owner?.toLowerCase())
   const canResolve =
     status === 'awaiting' && !!me && (me === data.creator.toLowerCase() || me === owner?.toLowerCase())
+
   const handleHide = async () => {
     if (!isAdmin || hiding) return
     setHiding(true)
@@ -419,6 +423,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
 
     targetDistanceInfo = { spotFormatted, yesCurrentlyWinning, barPercent, statusText }
   }
+
   let timing = ''
   if (status === 'open') timing = `Closes in ${formatCountdown(data.closeTime - now)}`
   else if (status === 'awaiting') {
@@ -427,18 +432,22 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
   else timing = 'Refunds open'
 
   const cardBorder = userWon
-    ? '1px solid rgba(34, 197, 94, 0.55)'
+    ? '3px solid rgba(34, 197, 94, 0.75)'
     : userLost
-      ? '1px solid rgba(239, 68, 68, 0.50)'
-      : status === 'open'
-        ? '1px solid var(--border-strong)'
-        : '1px solid var(--border)'
+      ? '3px solid rgba(239, 68, 68, 0.70)'
+      : `3px solid ${assetTheme.border}`
 
   const cardTint = userWon
     ? 'rgba(34, 197, 94, 0.06)'
     : userLost
       ? 'rgba(239, 68, 68, 0.05)'
       : undefined
+
+  const cardShadow = userWon
+    ? 'inset 0 0 28px rgba(34, 197, 94, 0.14)'
+    : userLost
+      ? 'inset 0 0 28px rgba(239, 68, 68, 0.14)'
+      : `inset 0 0 28px ${assetTheme.glow}`
 
   return (
     <article
@@ -450,6 +459,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
       style={{
         border: cardBorder,
         backgroundColor: cardTint,
+        boxShadow: cardShadow,
         transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0)`,
         transition: spotOpacity
           ? 'transform 0.08s ease-out, border-color 0.22s ease, box-shadow 0.28s ease'
@@ -460,7 +470,7 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
         className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
         style={{
           opacity: spotOpacity,
-          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(59, 130, 246, 0.16), transparent 45%)`,
+          background: `radial-gradient(520px circle at ${spotPos.x}px ${spotPos.y}px, rgba(${assetTheme.spotRgb}, 0.16), transparent 45%)`,
         }}
       />
 
@@ -552,7 +562,6 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             <span>{formatUsdc(data.totalNo)} USDC</span>
           </div>
         </div>
-
         {status === 'open' && (
           <div className="mt-4 border-t pt-3.5 text-xs" style={{ borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
