@@ -7,6 +7,7 @@ import { useTx } from '@/hooks/useTx'
 import { useLocale } from '@/lib/LocaleContext'
 import { translateMarketQuestion } from '@/lib/translateContent'
 import { getMarketTheme } from '@/lib/marketTheme'
+import { AssetIcon } from '@/components/AssetIcon'
 import {
   MARKET_ADDRESS,
   RESOLUTION_WINDOW_SECONDS,
@@ -510,9 +511,13 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
             )}
           </div>
         </div>
-        <h3 className="display mt-3 text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
-          {displayQuestion}
-        </h3>
+
+        <div className="mt-3 flex items-start gap-3.5">
+          <AssetIcon ticker={assetTheme.ticker} color={assetTheme.border} />
+          <h3 className="display text-balance text-xl font-bold leading-[1.3] tracking-tight sm:text-[22px]" style={{ color: 'var(--ink)' }}>
+            {displayQuestion}
+          </h3>
+        </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--subtle)' }}>
           <span>Creator <span className="mono">{shortAddress(data.creator)}</span></span>
