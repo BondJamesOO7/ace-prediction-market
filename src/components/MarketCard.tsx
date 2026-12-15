@@ -59,6 +59,8 @@ const SETTLEMENT_PROOFS: Record<number, SettlementProof> = {
   14: { symbol: 'NVDA', settledPrice: '$156.67', targetPrice: '$150', source: 'Yahoo Finance (NASDAQ)', settledAt: 'Dec 01, 2026 21:00 UTC' },
 }
 
+const STOCK_TICKERS = new Set(['NVDA', 'TSLA', 'MSTR', 'COIN', 'META', 'AMZN', 'MSFT', 'GOOGL', 'AAPL'])
+
 const SYMBOL_ALIASES: Record<string, string> = {
   BTC: 'BTC',
   BITCOIN: 'BTC',
@@ -75,6 +77,22 @@ const SYMBOL_ALIASES: Record<string, string> = {
   ONDO: 'ONDO',
   LINK: 'LINK',
   CHAINLINK: 'LINK',
+  NVDA: 'NVDA',
+  NVIDIA: 'NVDA',
+  TSLA: 'TSLA',
+  TESLA: 'TSLA',
+  MSTR: 'MSTR',
+  COIN: 'COIN',
+  COINBASE: 'COIN',
+  META: 'META',
+  AMZN: 'AMZN',
+  AMAZON: 'AMZN',
+  MSFT: 'MSFT',
+  MICROSOFT: 'MSFT',
+  GOOGL: 'GOOGL',
+  GOOGLE: 'GOOGL',
+  AAPL: 'AAPL',
+  APPLE: 'AAPL',
 }
 
 const proofCache = new Map<string, SettlementProof>()
@@ -294,11 +312,12 @@ export function MarketCard({ data, allMarkets, now, owner, onBet, onChanged, onH
               minimumFractionDigits: 2,
               maximumFractionDigits: price < 1 ? 4 : 2,
             })}`
+        const isStock = STOCK_TICKERS.has(parsedAsset.display)
         const generated: SettlementProof = {
           symbol: parsedAsset.display,
           settledPrice,
           targetPrice: parsedAsset.targetFormatted,
-          source: 'DeFiLlama / CoinGecko',
+          source: isStock ? 'Yahoo Finance (NASDAQ)' : 'DeFiLlama / CoinGecko',
           settledAt: formatUtcCloseTime(data.closeTime),
         }
         proofCache.set(cacheKey, generated)
